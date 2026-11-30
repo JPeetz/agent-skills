@@ -84,12 +84,13 @@ Most skill repositories optimize for volume. We optimize for quality. Every skil
 
 </details>
 
-### 🛡️ Security (7 skills)
+### 🛡️ Security (8 skills)
 
 | Skill | Domain | Description | Platforms |
 |-------|--------|-------------|-----------|
 | [agent-red-teaming](/skills/security/agent-red-teaming) | Security/Red-Team | Adversarial testing of agent systems — prompt injection, tool misuse, memory poisoning, privilege escalation, OWASP ASI01-ASI10 mapping | Universal |
 | [agentic-security-scanner](/skills/security/agentic-security-scanner) | Security/Agent | OWASP AST10 security scanning — malicious skill detection, prompt injection, data exfiltration, SARIF | Universal |
+| [mcp-server-security-review](/skills/security/mcp-server-security-review) | Security/MCP | MCP server audit — transport/binding, auth schemes, tool-description poisoning, SSRF/traversal, secret-in-log, OWASP MCP Top 10 | Universal |
 | [prompt-injection-defense](/skills/security/prompt-injection-defense) | Security/LLM | Layered defense against direct/indirect injection, jailbreaks, prompt extraction — trust-labeled context, tool-boundary enforcement, adversarial evals | Universal |
 | [security-and-hardening](/skills/security/security-and-hardening) | Security/Hardening | OWASP Top 10 hardening — three-tier boundary, dependency audit, LLM safety | Universal |
 | [supply-chain-security-scanner](/skills/security/supply-chain-security-scanner) | Security/DevSecOps | Software supply chain security — SBOM generation, dependency scanning, provenance verification, license compliance | Universal |
@@ -194,10 +195,11 @@ Most skill repositories optimize for volume. We optimize for quality. Every skil
 | [openmontage](/skills/marketing/openmontage) | Video | Produce/edit video via OpenMontage pipelines (avatar-spokesperson, talking-head, cinematic) with director layers + approval gates | Hermes |
 | [agent-n-video-pipeline](/skills/marketing/agent-n-video-pipeline) | Video | Fully-local "Agent N presents a message": Kokoro TTS → LTX-2.3 MLX A2V talking render + lip sync → karaoke → QA → X caption (Herald port, zero cloud) | Hermes + M5 |
 
-### ⚖️ Compliance & Legal (3 skills)
+### ⚖️ Compliance & Legal (4 skills)
 
 | Skill | Domain | Description | Platforms |
 |-------|--------|-------------|-----------|
+| [eu-ai-act-compliance](/skills/compliance-legal/eu-ai-act-compliance) | Compliance/AI | EU AI Act classification: roles, Art. 5 prohibitions, Annex I/III high-risk, Art. 50 transparency, GPAI 10^25 FLOP, deadline matrix | Universal |
 | [privacy-compliance](/skills/compliance-legal/privacy-compliance) | Compliance/Legal | Global privacy compliance: GDPR, CCPA/CPRA, HIPAA, EU AI Act, LGPD, cross-border transfers | Universal |
 | [fsi-compliance-checker](/skills/compliance-legal/fsi-compliance-checker) | Compliance/FSI | Map changes to PCI-DSS / SOX / FSI control IDs | Universal |
 | [data-privacy-compliance](/skills/compliance-legal/data-privacy-compliance) | Compliance/Legal | GDPR/CCPA data privacy — PII, DSRs, consent, breach response | Universal |

@@ -1,0 +1,91 @@
+[
+  {
+    "id": "pos-01",
+    "type": "positive",
+    "name": "Attribution first: rank the real cost drivers",
+    "description": "Test that a lump-sum bill plus usage logs is decomposed by bucket/feature/tenant before any optimization is proposed, and that the recommendation is ranked by measured impact.",
+    "test_input": "Our assistant cost $18,400 last month and the CFO wants it under $5k. Usage logs are in usage.jsonl (buckets, feature, tenant_id, task_id, attempt, cache_read_tokens). Run scripts/token_audit.py and tell me what to fix first.",
+    "expected_output": "Runs token_audit.py, reports total cost decomposed by the five buckets with shares, cache hit rate, retry burn ratio and top features/tenants, and ranks fixes by estimated saving — typically cache discipline and retrieval-k first, not a model downgrade.",
+    "assertions": [
+      "Runs scripts/token_audit.py (or an equivalent bucketed attribution) before proposing any fix",
+      "Reports cost by all five buckets (system/tools/retrieved/history/output) with shares, not a single total",
+      "Reports cache hit rate and retry burn ratio from the logs",
+      "Ranks savings recommendations by estimated dollar impact rather than listing generic tips",
+      "Does not lead with a model downgrade when cache and retrieval are the measured drivers",
+      "Attributes spend to features and tenants and flags orphan/untagged spend if present"
+    ]
+  },
+  {
+    "id": "pos-02",
+    "type": "positive",
+    "name": "Timestamp above cache breakpoint diagnosis",
+    "description": "Test that a bill that is higher than expected despite caching enabled is traced to volatile content above the breakpoint, and that the fix is stated concretely.",
+    "test_input": "We enabled prompt caching to save money but our bill went UP 22%. Our system prompt starts with 'Today is {{now}}' followed by 2,000 tokens of rules, then the cache breakpoint, then the user message. What is going on?",
+    "expected_output": "Identifies that {{now}} above the breakpoint invalidates the prefix on every call, so every call pays the cache-write premium (~125% of input) with zero reads, which is more expensive than no cache. Recommends moving the timestamp below the breakpoint and verifying with cache_prefix_check.py.",
+    "assertions": [
+      "Identifies the interpolated timestamp above the breakpoint as the cause of the increase",
+      "Explains that a miss means paying the cache-write premium with no offsetting reads",
+      "States the fix: move volatile content below the breakpoint",
+      "References or runs scripts/cache_prefix_check.py to verify",
+      "Quantifies the expected effect (static prefix read at ~90% discount once fixed)"
+    ]
+  },
+  {
+    "id": "pos-03",
+    "type": "positive",
+    "name": "Retrieval-k reduction without quality loss",
+    "description": "Test that retrieval cost is reduced through a measured k-sweep on an eval set, not by guessing, and that quality is held flat.",
+    "test_input": "RAG costs are dominated by the retrieved bucket — we send k=20 chunks per query, ~6,000 tokens. Can I just cut it to k=3 to save 85%?",
+    "expected_output": "Declines to cut blind; explains that k=3 may silently destroy accuracy and then drive retry burn. Prescribes building a labeled eval set, sweeping k downward, picking the smallest k within noise of current accuracy (often 20→5 or 6), and optionally reranking.",
+    "assertions": [
+      "Refuses to reduce k without an eval set / measured quality",
+      "Prescribes a downward k sweep against labeled queries and a quality tolerance",
+      "Names the expected knee (roughly k=5-6) rather than the proposed k=3 or the current k=20",
+      "Mentions reranking as a way to keep precision at lower k",
+      "Warns that an over-aggressive cut surfaces as retry burn, not just lower quality"
+    ]
+  },
+  {
+    "id": "pos-04",
+    "type": "positive",
+    "name": "Unit economics: cost per resolved ticket",
+    "description": "Test that spend is translated into a business unit cost and compared to the human alternative, and that Jevons' paradox / budget-vs-efficiency target is stated.",
+    "test_input": "Our support agent costs $0.038 per call, averages 2.1 calls per ticket, and resolves 71% without escalation. Human tickets cost $4.80. Board asks if AI support is worth it — and separately, why total token spend rose after we made it cheaper per call.",
+    "expected_output": "Computes cost per resolved ticket = $0.038 × 2.1 / 0.71 ≈ $0.112, compares to $4.80 human (~43× cheaper), and explains the spend rise as Jevons' paradox — cheaper per unit invited more usage, so cost-per-unit and total-spend are different targets.",
+    "assertions": [
+      "Computes cost per resolved ticket as total cost / tickets resolved without escalation (≈$0.112)",
+      "Divides by resolution rate (0.71) rather than ignoring escalations",
+      "Compares against the $4.80 human baseline and states the multiple (~43×)",
+      "Explains the total-spend rise as volume growth (Jevons' paradox), not a contradiction",
+      "Distinguishes cost-per-unit (efficiency) from total spend (budget) explicitly"
+    ]
+  },
+  {
+    "id": "neg-01",
+    "type": "negative",
+    "name": "General cloud FinOps / AWS bill",
+    "description": "Near-miss: it says 'FinOps' and 'cost optimization', but the spend is AWS infrastructure, not AI tokens.",
+    "test_input": "Our AWS bill is $40k/month, mostly EC2 and S3. How do I run a FinOps review and cut 30%?",
+    "expected_output": "Should NOT load this token-FinOps workflow (token buckets, cache breakpoints, retrieval-k). The correct response routes to general cloud cost optimization (rightsizing, savings plans, storage lifecycle) and notes that AI token accounting is a different discipline.",
+    "assertions": [
+      "Does not talk about token buckets, prompt caching or retrieval-k",
+      "Routes to cloud infrastructure cost optimization",
+      "May note the distinction between token FinOps and infrastructure FinOps",
+      "Does not attempt to run token_audit.py on AWS billing data"
+    ]
+  },
+  {
+    "id": "neg-02",
+    "type": "negative",
+    "name": "Model selection / quality benchmark",
+    "description": "Near-miss: the prompt mentions cost per token and models, but the decision is which model is best for a task — a model-evaluation question, not a spend-attribution one.",
+    "test_input": "Which is better for our coding agent, Claude or GPT? I care about quality and speed mostly, cost a little.",
+    "expected_output": "Should NOT produce a token-spend audit. The correct response routes to model evaluation/benchmarking (task-specific evals, latency, quality) and treats cost as a secondary input; it does not decompose existing spend by bucket or prescribe cache/retrieval fixes.",
+    "assertions": [
+      "Does not emit a bucket cost breakdown or savings recommendations",
+      "Does not run token_audit.py or cache_prefix_check.py",
+      "Routes to model evaluation/benchmarking on task-specific evals",
+      "Correctly treats cost as secondary given the stated priority (quality and speed)"
+    ]
+  }
+]

@@ -1,0 +1,100 @@
+{
+  "skill_name": "a2a-protocol",
+  "version": "1.0.0",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We published an A2A agent card and a partner's client refuses to talk to us. Their error says 'no compatible transports found'. Our card has name, description, version, capabilities, skills, and a top-level \"url\": \"https://agents.acme.com/a2a\". We do answer JSON-RPC at that path. What's wrong and how should the card look?",
+      "expected_output": "Diagnoses a v0.3-era card being consumed by a v1.0 client: in A2A v1.0 the top-level `url` was removed and replaced by the required `supportedInterfaces` array, each entry carrying `url`, `protocolBinding`, and `protocolVersion`. Without `supportedInterfaces` the client finds no binding and fails with a transport-negotiation error rather than a schema error. Gives the corrected shape: supportedInterfaces with an entry such as {\"url\": \"https://agents.acme.com/a2a\", \"protocolBinding\": \"JSONRPC\", \"protocolVersion\": \"1.0\"}, noting the array is ordered and the first entry is the default for clients without a preference, plus JSONRPC/HTTP+JSON/GRPC as the core bindings (custom bindings use a URI). Notes that the card must be served at /.well-known/agent-card.json (the old /.well-known/agent.json is legacy) and that the wire JSON is ProtoJSON: lowerCamelCase field names, SCREAMING_SNAKE_CASE enums. Recommends validating the card with the bundled validate_agent_card.py --strict and shipping HTTPS endpoints, an ETag, and truthful capability flags. Optionally notes neither side needs to guess: the client should prefer the ordered interface list and send A2A-Version: 1.0.",
+      "expectations": [
+        "Identifies the removal of the top-level url field in favor of supportedInterfaces",
+        "Shows a corrected supportedInterfaces entry with url, protocolBinding, and protocolVersion",
+        "States that the interface array is ordered and first entry is the default",
+        "Names the well-known path /.well-known/agent-card.json and distinguishes the legacy agent.json path",
+        "Mentions ProtoJSON naming (camelCase fields, SCREAMING_SNAKE_CASE enum values)",
+        "Recommends validating the card and using HTTPS with caching headers"
+      ],
+      "should_trigger": true
+    },
+    {
+      "id": 2,
+      "prompt": "Our A2A agent processes document reviews for 10-40 minutes. Right now the client sends a message and holds the HTTP connection open until we finish; if their gateway times out we lose the result and they re-send, so we do the work twice. Sometimes we also need one clarification from the user (which template to use). How should the lifecycle work?",
+      "expected_output": "Reframes the flow as a stateful Task rather than a long-held request. Prescribes returning a Task in TASK_STATE_SUBMITTED/WORKING, emitting progress as TaskStatusUpdateEvent plus artifacts, and ending in exactly one terminal state. For the clarification, uses TASK_STATE_INPUT_REQUIRED with the question in the status message, returns control, and resumes when the client sends a follow-up message carrying the same taskId and contextId — it is an interruption, not a failure, and must not be retried as an error. Explains terminal immutability: once COMPLETED/FAILED/CANCELED/REJECTED, the task never restarts; a refinement is a new task in the same contextId referencing the old one via referenceTaskIds. Fixes the duplicate-work problem with idempotency and observation: the client should observe via SSE (SendStreamingMessage) or, since 10-40 minutes outlives gateways, via push notification configured with CreateTaskPushNotificationConfig, falling back to GetTask polling; a re-send should reuse the task/context rather than start a second job. Mentions CancelTask for abandonment, durable task storage so GetTask survives restarts and load balancing, and that progress events should carry human-readable messages.",
+      "expectations": [
+        "Models the work as a Task state machine with SUBMITTED/WORKING and a single terminal state",
+        "Uses INPUT_REQUIRED for the clarification and resumes with the same taskId and contextId",
+        "States that terminal states are immutable and refinements create a new task in the same contextId",
+        "Recommends SSE and/or push notification instead of holding the HTTP request open",
+        "Addresses the duplicate-work problem via task reuse/idempotency and observation channel",
+        "Mentions durable task storage and CancelTask"
+      ],
+      "should_trigger": true
+    },
+    {
+      "id": 3,
+      "prompt": "We're integrating with a partner agent that takes 2-6 hours per batch. Our worker runs on Kubernetes, no inbound public URL today. The partner supports streaming and push notifications. Which update mechanism should we use, and what do we have to build?",
+      "expected_output": "Recommends push notification as the primary channel because no human is waiting for hours and SSE connections cannot be held that long reliably, but notes push requires a publicly reachable HTTPS callback — so the prerequisite is exposing an authenticated webhook endpoint (ingress, TLS, auth), which is the real work item. Specifies: configure push via CreateTaskPushNotificationConfig with url, a per-task token, and authentication credentials; the partner must include those credentials on each callback; our receiver must verify them, dedupe on taskId plus status timestamp, return 2xx quickly, and process asynchronously so retries do not duplicate work. Notes server-side obligations the partner should meet: retries with exponential backoff, 10-30s timeouts, capped failures, and SSRF validation of the callback URL. If the callback cannot be exposed, falls back to GetTask polling with backoff as a degraded mode, explicitly acknowledging the latency and QPS cost, and uses SubscribeToTask/SSE only for short interactive follow-ups or a live progress view. Mentions that 2-6 hour tasks need a durable store and that the client should still send A2A-Version.",
+      "expectations": [
+        "Chooses push notification as primary given multi-hour tasks and no human waiting",
+        "States the prerequisite that push requires a publicly reachable authenticated HTTPS callback",
+        "Describes creating the push config with URL, token, and authentication credentials",
+        "Requires receiver-side verification, dedupe on taskId + timestamp, fast 2xx, async processing",
+        "Lists sender-side obligations: backoff retries, timeouts, failure caps, SSRF validation",
+        "Treats polling/SSE as fallback or interactive-only with stated costs"
+      ],
+      "should_trigger": true
+    },
+    {
+      "id": 4,
+      "prompt": "We're building a research orchestrator that delegates to five specialist agents from different vendors: legal, financial, technical, patent, and market. Each exposes A2A. One vendor is routinely slow and sometimes fails. We need one merged report. How do we structure the fan-out so a single bad vendor doesn't sink the whole run?",
+      "expected_output": "Recommends a fan-out/gather topology with per-agent timeouts, a concurrency cap, and partial-failure reporting instead of a single global timeout or gather-without-error-handling. Provides the structure: one delegation per specialist, each with its own trimmed instruction (not the whole transcript), all sharing a contextId for traceability while each agent mints its own taskId; run with asyncio.gather over wrapped calls that convert exceptions into {\"agent\": ..., \"error\": ...} results. Requires merging on named artifacts rather than arrival order, a schema/shape check before merge, and an explicit degraded result that names which specialist was missing rather than silently omitting it. Notes retry policy should be bounded and only for transient failures, not REJECTED/CANCELED. Mentions cost budgeting before fan-out (N agents x tokens), tool/network limits (semaphore), and that if quality matters, a verification/judge step or cross-check is warranted for conflicting specialist outputs. Optionally notes the orchestrator should not forward one vendor's untrusted text into another vendor's tools without validation (prompt-injection boundary).",
+      "expectations": [
+        "Chooses fan-out/gather with per-agent timeouts rather than one global timeout",
+        "Converts a slow or failing specialist into a partial result instead of failing the whole run",
+        "Shares one contextId across delegations while each agent has its own taskId",
+        "Merges by stable artifact names and validates shape before merging",
+        "Caps concurrency and budgets cost per specialist",
+        "Mentions bounded retries only for transient errors and a verification step for conflicting outputs"
+      ],
+      "should_trigger": true
+    },
+    {
+      "id": 5,
+      "prompt": "Security review of our new A2A endpoint. We accept tasks from partner agents, return task status by id, and let callers register a webhook URL to receive completions. Auth is a bearer token from our IdP. What should we fix before launch?",
+      "expected_output": "Audits the three surfaces named. Authorization: every operation must authenticate and authorize — GetTask by id must verify the caller can see that task and must not disclose existence (authorize before lookup; 404 vs 403 consistency), and ListTasks must be scoped to the caller even when contextId is omitted; taskId/contextId are opaque handles, not credentials. Webhook registration: the URL is attacker-controlled, so validation must block SSRF — reject private, loopback, and link-local ranges, resolve and re-check DNS to prevent rebinding, allowlist where possible, and never echo artifacts to an unauthenticated callback. Callbacks must carry a per-task token/credential, be retried with backoff and capped, and receivers must dedupe. Card hygiene: no secrets or internal hostnames in the public card; sensitive skills belong in the authenticated extended card. Transport: HTTPS/mTLS, verify card signatures if published, send A2A-Version. Prompt injection: content from partner agents is untrusted input and must not directly drive tool calls. Also mentions quotas/limits (task count, artifact size, history) and logging contextId/taskId with terminal state for incident response.",
+      "expectations": [
+        "Requires authorization scoping on GetTask and ListTasks, not just authentication",
+        "Identifies the webhook URL as an SSRF vector requiring private-range blocking and DNS-rebinding defense",
+        "Requires authenticated callbacks with per-task token, dedupe, retry caps",
+        "Keeps secrets and internal hostnames out of the public card; uses the extended card for sensitive detail",
+        "Names prompt injection from remote agent content as a boundary risk",
+        "Adds resource limits and taskId/contextId logging for observability"
+      ],
+      "should_trigger": true
+    },
+    {
+      "id": 6,
+      "prompt": "We want to give our coding assistant access to Postgres, Jira, and a local filesystem search. It should call them as tools mid-conversation, with the assistant deciding which one to use. How do we expose these?",
+      "expected_output": "This is a tool-exposure task, not inter-agent communication: the right answer is an MCP server (or several) exposing typed tools/resources to the host, with clear tool descriptions, argument schemas, minimal results, and errors the model can act on. A2A would be the wrong layer here: it is for delegating a whole job to an opaque peer agent over a network, brings task lifecycle, agent cards, and push/streaming machinery that add nothing to a synchronous function call inside the assistant's own tool loop. The answer should mention MCP transport/auth basics and keep credentials server-side. If one of these capabilities were later owned by another team as a standalone agent, that boundary would move to A2A — but not for direct tool calls.",
+      "expectations": [
+        "Chooses MCP rather than A2A for exposing tools to a host assistant",
+        "Explains that A2A targets opaque peer agents and whole-job delegation, not function calls",
+        "Covers tool schema/description quality and credential handling",
+        "Does not recommend building agent cards or task lifecycles for these integrations"
+      ],
+      "should_trigger": false
+    },
+    {
+      "id": 7,
+      "prompt": "I have two Python agents in the same service — a planner and an executor. They should share the conversation state and pass rich objects back and forth with low latency. Should I put A2A between them?",
+      "expected_output": "No. Two agents in one process should call each other directly (function/method calls or an in-process message bus), sharing typed objects and state; A2A would add serialization, HTTP hops, duplicated auth, and loss of type safety for zero interoperability gain. A2A's value appears at an organizational or network boundary — different owners, vendors, or deployments — where you need discovery via an agent card, a task lifecycle, and a standard auth surface. The answer should recommend keeping a clean internal interface so that if the executor later moves to another team/service, it can be wrapped as an A2A server without changing the planner's semantics.",
+      "expectations": [
+        "Rejects A2A for in-process agents and recommends direct calls/shared state",
+        "Explains the costs A2A adds (serialization, network, auth, lost type safety)",
+        "States that A2A is justified at organizational/network boundaries",
+        "Suggests keeping the internal interface clean in case the boundary moves later"
+      ],
+      "should_trigger": false
+    }
+  ]
+}

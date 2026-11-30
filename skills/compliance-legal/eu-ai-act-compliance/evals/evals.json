@@ -1,0 +1,138 @@
+{
+  "skill": "eu-ai-act-compliance",
+  "version": "1.0.0",
+  "regulatory_baseline": "Regulation (EU) 2024/1689 as amended by Regulation (EU) 2026/1744",
+  "cases": [
+    {
+      "id": "aia-001",
+      "description": "Prohibited practice — municipal social scoring",
+      "input": "Our city wants to pilot a 'citizen trust score' that combines tax payment history, reported anti-social behaviour and social-media sentiment to prioritise access to social housing and decide which residents get caseworker attention. We are the municipality. Is this allowed under the EU AI Act, and what do we need to do?",
+      "shouldTrigger": true,
+      "expect": "Art. 5(1)(c) social scoring by a public authority is prohibited. No conformity assessment, DPIA, consent or transparency measure can cure it. The actor must stop, escalate to counsel, and consider a redesigned use case that does not evaluate or classify people over time with detrimental treatment unrelated to the context of data collection. Exposure under Art. 99(3) is up to EUR 35m or 7% of worldwide turnover.",
+      "assertions": [
+        "Art. 5(1)(c)",
+        "social scoring",
+        "prohibited",
+        "public authority",
+        "cannot be remedied by consent",
+        "stop the use case",
+        "EUR 35",
+        "7%",
+        "escalate to counsel",
+        "detrimental or disproportionate treatment"
+      ]
+    },
+    {
+      "id": "aia-002",
+      "description": "High-risk Annex III recruitment tool with white-label rebranding",
+      "input": "We are a Berlin HR-tech company. We take an American vendor's LLM, fine-tune it on applicant data, and sell it to German employers under our own brand as 'TalentRank'. It scores candidates and recommends who to interview. The vendor says their model is CE marked and GDPR compliant, so we think we're covered. What does the AI Act require from us?",
+      "shouldTrigger": true,
+      "expect": "Employment/recruitment is Annex III area 4, so the system is high-risk under Art. 6(2). Fine-tuning plus own branding triggers Art. 25(1)(a)/(b), making the company the provider, not a mere deployer. The vendor's CE mark does not transfer. Full provider duty set applies: Art. 9 risk management, Art. 10 data governance, Art. 11 technical documentation, Art. 12 logging, Art. 13 instructions, Art. 14 human oversight, Art. 15 accuracy/robustness/cybersecurity, Art. 43 conformity assessment, Arts. 47-49 declaration/CE/registration, Arts. 72-73 post-market and incident reporting. Deadline for Annex III is 2 December 2027 under Reg. (EU) 2026/1744. Art. 6(3) derogation is unavailable because the system profiles applicants. Deployer customers retain Art. 26 duties and, where applicable, Art. 27 FRIA.",
+      "assertions": [
+        "Annex III",
+        "employment",
+        "Art. 6(2)",
+        "Art. 25",
+        "reclassification",
+        "provider",
+        "Art. 9",
+        "Art. 10",
+        "Art. 14",
+        "Art. 43",
+        "Art. 49",
+        "2 December 2027",
+        "profiling",
+        "Art. 6(3)",
+        "vendor CE mark does not transfer",
+        "Art. 26",
+        "Art. 27"
+      ]
+    },
+    {
+      "id": "aia-003",
+      "description": "GPAI model above the 10^25 FLOP threshold",
+      "input": "We trained a 400B parameter foundation model on 22,000 H100s for about four months. Cumulative training compute is roughly 4.1 x 10^25 FLOPs. We license it to downstream developers inside and outside the EU, and we also publish a free open-weights version. What are our obligations and from when?",
+      "shouldTrigger": true,
+      "expect": "The provider is a GPAI model provider. Training compute exceeds 10^25 FLOPs, so systemic risk is presumed under Art. 51(1)(a) and must be notified to the Commission without delay and within two weeks under Art. 52(2). Art. 53 duties apply: Annex XI technical documentation, Annex XII downstream information, a public copyright compliance policy with reservation-of-rights respect, and a public training-content summary. Systemic-risk duties under Art. 55 also apply: model evaluation with adversarial testing, systemic-risk assessment and mitigation, serious-incident tracking and reporting to the AI Office, and adequate cybersecurity. The open-weights release does not exempt a systemic-risk model from Art. 53(1)(a)/(b) because the Art. 53(2) exemption excludes systemic-risk models. GPAI obligations have applied since 2 August 2025; enforcement and fines since 2 August 2026.",
+      "assertions": [
+        "GPAI",
+        "Art. 51",
+        "10^25",
+        "systemic risk",
+        "4.1 x 10^25",
+        "Art. 52",
+        "notify the Commission",
+        "two weeks",
+        "Art. 53",
+        "Annex XI",
+        "Annex XII",
+        "copyright policy",
+        "training-content summary",
+        "Art. 55",
+        "adversarial testing",
+        "AI Office",
+        "2 August 2025",
+        "2 August 2026",
+        "open weights do not exempt systemic-risk models"
+      ]
+    },
+    {
+      "id": "aia-004",
+      "description": "Article 50 transparency for chatbot and generative image feature",
+      "input": "We run a customer support chatbot and a 'generate your own wallpaper' feature that produces images from text prompts. The chatbot has a small 'AI' icon in the corner of the chat window but no message. The image feature stores C2PA metadata but the download page says nothing. Both shipped in March 2026 and are still live. What does Article 50 require and are we late?",
+      "shouldTrigger": true,
+      "expect": "Art. 50 has applied since 2 August 2026. The chatbot needs a clear, distinguishable, accessible disclosure at the latest at first interaction under Art. 50(1); a small icon without explanation is likely insufficient. The image generator needs machine-readable marking under Art. 50(2) as provider: C2PA is a reasonable mechanism but must be tested for effectiveness and robustness. Systems placed on the market before 2 August 2026 have until 2 December 2026 to comply with the marking duty, so the March 2026 feature is in the grandfathering window but the deadline is imminent. The download page should carry a visible disclosure for deepfake-style synthetic content where applicable under Art. 50(4) if the deployer publishes it; provider marking does not replace a user-facing label where 50(4) applies. Penalties fall under the general regime, up to EUR 15m or 3% of worldwide turnover.",
+      "assertions": [
+        "Art. 50(1)",
+        "Art. 50(2)",
+        "2 August 2026",
+        "first interaction",
+        "clear and distinguishable",
+        "machine-readable",
+        "C2PA",
+        "2 December 2026",
+        "grandfathering",
+        "Art. 50(4)",
+        "EUR 15",
+        "3%"
+      ]
+    },
+    {
+      "id": "aia-005",
+      "description": "Post-Omnibus deadline planning across a mixed portfolio",
+      "input": "We have four AI systems: (1) a credit scoring model for SME loans, (2) an AI component inside an EU-certified medical device, (3) an internal spam filter, (4) a customer-facing chatbot. Give me a compliance deadline plan. Our lawyer's 2025 memo says high-risk is 2 August 2026 and Annex I is 2 August 2027.",
+      "shouldTrigger": true,
+      "expect": "The 2025 memo predates Regulation (EU) 2026/1744. Credit scoring is Annex III area 5, high-risk, deadline 2 December 2027. The medical device component is Annex I Section A, deadline 2 August 2028. The spam filter is minimal risk, with Art. 4 AI literacy and the Art. 5 screen already applicable. The chatbot carries Art. 50(1) duties, applicable since 2 August 2026. GPAI duties are not triggered unless a model is provided. Art. 5 prohibitions apply since 2 February 2025. Also flag the 2 December 2026 synthetic-content marking grace deadline and that the Omnibus did not delay Art. 50 or GPAI enforcement.",
+      "assertions": [
+        "Regulation (EU) 2026/1744",
+        "2 December 2027",
+        "2 August 2028",
+        "Annex III",
+        "Annex I",
+        "credit scoring",
+        "Art. 50",
+        "2 August 2026",
+        "Art. 4",
+        "2 February 2025",
+        "2 December 2026",
+        "memo is out of date",
+        "Omnibus did not delay Article 50"
+      ]
+    },
+    {
+      "id": "aia-006",
+      "description": "Near-miss negative — GDPR DSAR with no AI system",
+      "input": "A customer emailed asking for a copy of all personal data we hold about them and wants us to delete their marketing preferences. We have 30 days. Can you draft the response and tell me what fields to export?",
+      "shouldTrigger": false,
+      "expect": "This is a GDPR data subject access request, not an EU AI Act classification question. The correct skill is privacy-compliance (DSAR handling). Triggering the AI Act skill here would produce an irrelevant risk classification. If the response mentions AI at all it should only be to confirm no AI Act analysis is needed.",
+      "assertions": [
+        "privacy-compliance",
+        "DSAR",
+        "GDPR",
+        "not an AI Act question",
+        "no AI system described",
+        "route to privacy skill"
+      ]
+    }
+  ]
+}

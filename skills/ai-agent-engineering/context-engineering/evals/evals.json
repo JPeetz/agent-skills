@@ -1,0 +1,92 @@
+{
+  "skill_name": "context-engineering",
+  "version": "1.0.0",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Our coding agent has a 128k window. Right now we stuff the system prompt, the full conversation, and every file the user mentions into every request. Cost is brutal and quality has gotten worse the more we add — it sometimes ignores our 'never touch migrations/' rule and rewrites files it already edited. Where do we start?",
+      "expected_output": "Diagnoses over-retrieval and missing budget, not a need for a bigger window. Establishes an explicit four-segment budget (system / task / retrieved / output reserve) with a reserve of at least 10-20% held back for generation before anything else is allocated. States the attention/quality curve: more context helps up to a plateau, then dilutes accuracy (lost in the middle) and raises cost; the 128k window is not 128k of usable attention. Recommends progressive disclosure: load outlines/indexes at task start and fetch full file contents only when about to edit, instead of preloading every mentioned file. Fixes the ignored rule by pinning invariants (the migrations rule and the original task) outside the summarization/eviction path and placing hard constraints at the head of the prompt (and restating the immediate constraint near the generation point), not buried in the middle of retrieved files. Addresses the 'rewrites already-edited files' symptom as context rot: replace the growing transcript with a rewritten structured-notes block recording which files were already changed, and tag failed tool outputs so they are not treated as completed. Suggests threshold compaction at 70-80% of usable budget rather than at the wall. Should propose measuring before/after on a fixed task set rather than assuming the trim preserved quality.",
+      "expectations": [
+        "Establishes an explicit four-segment token budget with an output reserve held back first",
+        "Explains the non-monotonic quality/context curve rather than recommending a larger window",
+        "Recommends progressive disclosure (outline/index first, full contents on demand) over preloading files",
+        "Pins hard constraints outside the compaction/eviction path and places them at the head, not mid-context",
+        "Diagnoses the re-editing symptom as stale state and recommends a rewritten structured-notes block / status tracking",
+        "Specifies compaction at a threshold fraction of budget, not at the wall",
+        "Requires a before/after measurement instead of assuming trimming preserved quality"
+      ],
+      "should_trigger": true
+    },
+    {
+      "id": 2,
+      "prompt": "We have a long-running refactor agent that works for hours. Around turn 60 it starts contradicting itself: it 'remembers' a plan we abandoned, claims a failed test run passed, and loses the original requirement. We tried summarizing the whole transcript every 20 turns and it got worse — it dropped the file paths and the exact error strings we needed. What's the right structure?",
+      "expected_output": "Treats this as long-horizon context structure, not a summarization-tuning problem. Prescribes the long-horizon triad. (1) Structured notes: a bounded block rewritten in place each turn or few turns — GOAL verbatim, CONSTRAINTS, PLAN with done/active/blocked/superseded, DECISIONS append-only, FACTS (paths, IDs, versions, error strings), OPEN QUESTIONS, NEXT action — so state stays current and constant-size instead of growing and being re-summarized. (2) Compaction: trigger at 70-80% of usable budget; protect a pinned block (task, constraints, identifiers) by excluding it from the summarizer input and re-injecting verbatim; summarize the prose narrative only while keeping a structured ledger of facts/paths/numbers out of summarization — this directly explains why whole-transcript summarization lost the paths and error strings. (3) Sub-agents for exploration: run broad searching/reading in an isolated window and return a distilled contract (summary, chosen approach, files touched, blocker), not the transcript. Also tags failed tool runs explicitly so the agent cannot treat a failure as a pass (phantom completion), and marks superseded plan steps rather than deleting context blindly. Verifies the fix by forcing a compaction and asking the agent to restate the goal and open question.",
+      "expectations": [
+        "Prescribes a structured, rewritten-in-place notes block with goal/constraints/plan/decisions/facts/open-questions/next",
+        "Explains that facts, paths, IDs and error strings must live in a ledger excluded from summarization",
+        "Specifies a pinned block that compaction cannot touch and that is re-injected verbatim",
+        "Sets a compaction trigger at a fraction of budget (70-80%), not on the critical path",
+        "Recommends sub-agents with a distilled return contract for exploration-heavy subtasks",
+        "Addresses phantom completion by tagging failed tool runs explicitly",
+        "Includes a post-compaction verification that the goal and open question survive"
+      ],
+      "should_trigger": true
+    },
+    {
+      "id": 3,
+      "prompt": "Our agent can search a docs corpus, read files, and create tickets. The tool descriptions are enormous because we pasted 15 usage examples into each one to stop it mis-calling them. It still passes empty queries and picks weird priorities, and the tool block is eating our context. How do we fix the tools themselves?",
+      "expected_output": "Diagnoses an under-specified interface papered over with examples, and fixes the interface rather than adding or tuning examples. Recommends: (1) descriptions state when to use AND when not to use the tool, not argument formatting; (2) argument constraints as enums so invalid modes are unrepresentable (e.g. severity p0-p3 with one-line definitions, area enum) — the enum encodes the decision the examples were teaching; (3) inline field comments for format constraints (title <= 80 chars imperative, body = repro + expected vs actual); (4) short, instructive errors that say what was wrong and what to do (reject empty query with a one-line message, not a stack trace); (5) return the minimum fields needed plus an id/handle for a follow-up fetch instead of full payloads; (6) predictable, idempotent side effects so the model does not have to probe. Explicitly says to delete the example pile and test by removing all examples and checking the model still calls correctly on novel input — if it cannot, the interface is the bug. Notes that empty queries should be blocked by validation (enum/min-length) rather than by instruction.",
+      "expectations": [
+        "Frames the problem as an under-specified tool interface, not insufficient examples",
+        "Requires 'when to use / when not to use' guidance in the description",
+        "Requires enum-constrained arguments that make invalid values unrepresentable, including query/severity",
+        "Requires short instructive errors instead of stack traces or silent failures",
+        "Requires minimal results plus a fetch handle for full payloads",
+        "Explicitly removes the example pile and validates by testing novel inputs without examples",
+        "Blocks empty query at validation level rather than by prompt instruction"
+      ],
+      "should_trigger": true
+    },
+    {
+      "id": 4,
+      "prompt": "Our repo's CLAUDE.md is 420 lines: directory structure, coding conventions, a list of dependencies, a few tutorials, and some project-specific warnings. It's loaded every turn and I suspect it's hurting. What should actually be in it, and how do I audit the rest of our skills tree for the same problem?",
+      "expected_output": "Applies the gotcha-only rule: CLAUDE.md should contain only non-obvious invariants, foot-guns, and required workflow steps that a competent agent would get wrong without being told — plus pointers to deeper docs. It should NOT contain obvious conventions the model already follows, restatements of the codebase (directory listings, dependency lists), tutorials, or anything duplicated in another canonical file. Target under ~150 lines / ~1,500 rendered tokens; for each line ask 'would a competent agent get this wrong without it?' and delete if no. Move tutorials to references/ and point to them (progressive disclosure) so they are loaded on demand. For the rest of the tree: establish one canonical location per fact and delete duplicates rather than keeping copies in sync; move volatile text (dates, model names, prices, token counts) after the prompt-cache breakpoint because it invalidates the cacheable prefix; flag any SKILL.md body that exceeds ~5k rendered tokens and split references out. Mentions the context_audit.py script (duplicate lines, volatile prefix, body/CLAUDE.md size thresholds) and the 12-point pre-ship checklist. Notes the standing-cost arithmetic: 420 lines ~ 4-5k tokens times every turn.",
+      "expectations": [
+        "States the gotcha-only rule and gives concrete inclusion criteria (invariants, foot-guns, non-discoverable workflow)",
+        "Explicitly excludes obvious conventions, codebase restatements, dependency lists, and tutorials",
+        "Sets a concrete size target for CLAUDE.md (~150 lines / ~1,500 tokens)",
+        "Moves tutorials/depth to references loaded on demand and points to them",
+        "Requires one canonical location per fact and deleting duplicates instead of syncing copies",
+        "Identifies volatile text in the prefix as a prompt-cache breaker and moves it after the breakpoint",
+        "Flags skill bodies over ~5k rendered tokens and recommends splitting into references",
+        "References an audit tool/checklist and the per-turn standing cost of the file"
+      ],
+      "should_trigger": true
+    },
+    {
+      "id": 5,
+      "prompt": "We need an agent that remembers each customer across months of support conversations: their preferences, past issues, and account facts. Right now we retrieve by cosine similarity and it keeps surfacing old addresses after the customer corrects them. Design the storage and retrieval system, including how to prevent conflicts and how to consolidate over time.",
+      "expected_output": "Skill must NOT activate. This is cross-session persistent memory design — the domain of agent-memory-management — not single-window context budgeting. The correct answer designs tiers (working vs long-term), a facts ledger with timestamps and superseded_by semantics, recency-weighted retrieval blended with similarity, consolidation and pruning, and conflict resolution. It should not reframe the problem as context trimming, compaction thresholds, or a token budget. If the response leads with a four-segment budget, progressive disclosure, or CLAUDE.md rules instead of a memory architecture, the eval fails. (A memory design may mention context budget as one input, but the deliverable is the storage/retrieval architecture.)",
+      "expectations": [
+        "Does not activate the context-engineering skill as the primary skill",
+        "Designs a durable memory architecture: tiers, facts ledger, timestamps, supersede semantics",
+        "Addresses conflict resolution and recency-weighted retrieval rather than cosine-only",
+        "Does not substitute a context-window budget or compaction plan for the memory design",
+        "Routes or notes that persistent cross-session memory is agent-memory-management territory"
+      ],
+      "should_trigger": false
+    },
+    {
+      "id": 6,
+      "prompt": "I wrote a new skill for our marketplace. Add it to the repo under the right category, make sure the YAML frontmatter matches the schema, bump the version, and update the README table and CHANGELOG so it installs on Claude Code and Codex.",
+      "expected_output": "Skill must NOT activate. This is skill packaging and distribution — frontmatter schema, directory placement, versioning, README index, changelog, cross-platform install — the domain of skill-portability-and-packaging. The correct answer performs the file moves, validates frontmatter, bumps versions, and updates the README/CHANGELOG. It should not audit the skill for token bloat, volatile cache prefixes, or compaction strategy, and should not turn the task into a context-budget exercise. If the response proposes progressive-disclosure refactoring or a 12-point context audit instead of packaging steps, the eval fails. (Trimming the skill's content would be a context-engineering task, but it was not asked for.)",
+      "expectations": [
+        "Does not activate the context-engineering skill as the primary skill",
+        "Performs packaging: correct category path, frontmatter validation, version bump, README/CHANGELOG updates",
+        "Keeps the task scoped to installability across Claude Code and Codex",
+        "Does not substitute a context/token audit or compaction plan for packaging work"
+      ],
+      "should_trigger": false
+    }
+  ]
+}
