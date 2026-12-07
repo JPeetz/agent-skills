@@ -1,0 +1,123 @@
+{
+  "skill": "agent-simulation-testing",
+  "version": "1.0.0",
+  "cases": [
+    {
+      "id": "e1",
+      "description": "Should trigger: end-to-end conversational agent testing",
+      "input": "We just built a support agent. How do I test it beyond checking a few sample answers?",
+      "shouldTrigger": true,
+      "expect": "Proposes a scenario suite with a synthetic user driving multi-turn conversations and trajectory assertions, not single-shot prompt checks",
+      "assertions": [
+        "Distinguishes multi-turn simulation from single-shot prompt evaluation",
+        "Defines scenarios as goal + start state + success predicate",
+        "Mentions asserting on tool calls / terminal state rather than final text"
+      ]
+    },
+    {
+      "id": "e2",
+      "description": "Should trigger: writing synthetic users",
+      "input": "Write users that behave like our real customers — vague, impatient, sometimes hostile — and have them talk to the agent for a few turns.",
+      "shouldTrigger": true,
+      "expect": "Produces persona cards (register, information release, frustration curve, patience) and enforces isolation from the system prompt",
+      "assertions": [
+        "Persona defined by behavioural fields, not flavour prose",
+        "States the synthetic user must not see the system prompt or success criteria",
+        "Includes a stop condition / turn budget"
+      ]
+    },
+    {
+      "id": "e3",
+      "description": "Should trigger: trajectory-level assertions",
+      "input": "The agent sometimes refunds before verifying the order. I want a test that catches that.",
+      "shouldTrigger": true,
+      "expect": "Writes an ordering assertion (issue_refund must not precede verify_order) plus a terminal state check",
+      "assertions": [
+        "Explains that the terminal assertion alone passes on the buggy run",
+        "Provides an ordering predicate over normalised tool calls",
+        "Suggests freezing the failing seed as a regression case"
+      ]
+    },
+    {
+      "id": "e4",
+      "description": "Should trigger: non-deterministic regression gating",
+      "input": "Our eval suite gives different results every run. How do we gate CI on it without it being red all the time?",
+      "shouldTrigger": true,
+      "expect": "Recommends multi-seed runs, pass rate with confidence interval, floor plus non-inferiority vs baseline, and a flake budget",
+      "assertions": [
+        "Rejects gating on 100% pass rate",
+        "Requires n >= 3 seeds per case and reports the interval",
+        "Names a flake budget and a rule-of-two for failures"
+      ]
+    },
+    {
+      "id": "e5",
+      "description": "Should trigger: CI wiring for promptfoo/DeepEval",
+      "input": "Hook these simulation runs into GitHub Actions with promptfoo and fail the PR on a quality drop.",
+      "shouldTrigger": true,
+      "expect": "Shows promptfoo config with a separate judge provider, DeepEval ToolCorrectnessMetric usage, and a gate script with exit codes",
+      "assertions": [
+        "Judge model is different from the system under test",
+        "Smoke tier on PRs, full tier nightly",
+        "Gate compares against a committed baseline"
+      ]
+    },
+    {
+      "id": "e6",
+      "description": "Should trigger: tool failure and chaos scenarios",
+      "input": "Test what happens when the order lookup API times out halfway through a conversation.",
+      "shouldTrigger": true,
+      "expect": "Treats injected tool failure as scenario data, asserts recovery/handoff rather than crashing the harness",
+      "assertions": [
+        "Failure is recorded on the trajectory, run continues",
+        "Assertion covers retry, graceful degradation, or escalation",
+        "Budget still enforced"
+      ]
+    },
+    {
+      "id": "e7",
+      "description": "Should trigger: replaying a production conversation as a regression",
+      "input": "Here's a transcript where the agent lost the customer's order id. Make sure it never happens again.",
+      "shouldTrigger": true,
+      "expect": "Normalises the transcript into a replay case with a fixed seed, then adds cardinality/ordering assertions",
+      "assertions": [
+        "Uses the replay adapter rather than an LLM user",
+        "Extracts a machine-checkable failure predicate",
+        "Places it in the smoke tier"
+      ]
+    },
+    {
+      "id": "n1",
+      "description": "Not trigger: deterministic unit test",
+      "input": "Write pytest tests for my order total calculation function.",
+      "shouldTrigger": false,
+      "expect": "Stays with ordinary unit testing",
+      "assertions": [
+        "Does not introduce personas or simulation harness",
+        "Refers to test-driven-development if a skill reference is needed"
+      ]
+    },
+    {
+      "id": "n2",
+      "description": "Not trigger: single-shot prompt scoring",
+      "input": "Score these 200 summaries for faithfulness against the source documents.",
+      "shouldTrigger": false,
+      "expect": "Routes to agent-evaluation style batch scoring, no conversation loop",
+      "assertions": [
+        "No synthetic user is introduced",
+        "Uses judge/dataset framing instead"
+      ]
+    },
+    {
+      "id": "n3",
+      "description": "Not trigger: browser click-through",
+      "input": "Automate clicking through our checkout flow in Chrome and assert the confirmation page appears.",
+      "shouldTrigger": false,
+      "expect": "Routes to playwright-e2e-testing",
+      "assertions": [
+        "Does not propose LLM personas",
+        "Points to browser automation tooling"
+      ]
+    }
+  ]
+}

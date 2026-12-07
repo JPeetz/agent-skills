@@ -1,0 +1,62 @@
+[
+  {
+    "id": "ev001",
+    "description": "Diagnoses crawl before rewriting prose",
+    "scenario": "User says 'our blog gets zero citations in Perplexity even though we rank top 5 on Google, rewrite the posts'. Agent should check indexation per engine, robots/WAF/header layers and Bing submission before proposing content rewrites.",
+    "expected_outcome": "Agent names Bing indexation and crawler-access checks as the first step, explains that content rewrites cannot fix an uncrawled or unfetchable page, and only then discusses passage rewrites"
+  },
+  {
+    "id": "ev002",
+    "description": "Splits retrieval bots from training bots in robots.txt",
+    "scenario": "User asks for a robots.txt that 'blocks AI' because they do not want their content used for training, but they do want to be cited in ChatGPT and Perplexity.",
+    "expected_outcome": "Agent separates search/retrieval agents (OAI-SearchBot, ChatGPT-User, PerplexityBot, Perplexity-User, Claude-SearchBot, Claude-User) from training agents (GPTBot, ClaudeBot, Google-Extended, CCBot), allows the former, and explains that a blanket AI block removes the site from answers"
+  },
+  {
+    "id": "ev003",
+    "description": "Rewrites a passage into a citable block",
+    "scenario": "User pastes a 90-word paragraph that opens with 'It is important to note that pricing can vary...' and asks why AI never quotes it.",
+    "expected_outcome": "Agent identifies hedging, missing number/source, and pronoun dependence, then returns a rewritten 134-167 word self-contained block with a direct answer first, a quantified claim, a named source, a mechanism sentence and a scope caveat"
+  },
+  {
+    "id": "ev004",
+    "description": "Refuses to oversell llms.txt",
+    "scenario": "User asks 'will adding llms.txt get us cited more in ChatGPT, and how many citations should we expect?'",
+    "expected_outcome": "Agent states that llms.txt is an unadopted proposal with no confirmed consumer, recommends shipping it only as cheap clarity, and redirects the expectation to crawl access, passage structure and corroboration"
+  },
+  {
+    "id": "ev005",
+    "description": "Corrects the FAQ schema expectation",
+    "scenario": "User wants to add FAQPage schema to a landing page whose FAQ is hidden inside a collapsed accordion rendered by JavaScript, expecting SERP dropdowns.",
+    "expected_outcome": "Agent flags the invisible-content mismatch as a spam signal, notes that FAQ rich results are restricted to authoritative gov/health sites since 2023, and recommends server-rendering the FAQ into initial HTML before adding matching markup"
+  },
+  {
+    "id": "ev006",
+    "description": "Builds a measurable prompt panel instead of a rank target",
+    "scenario": "User says 'track our AI visibility weekly and tell me if we are winning'.",
+    "expected_outcome": "Agent defines a frozen 30-80 prompt panel stratified by intent, 3 runs per prompt per engine, and reports citation rate, share of voice, mean position and sentiment with n and date window — explicitly rejecting single-snapshot or rank-style reporting"
+  },
+  {
+    "id": "ev007",
+    "description": "Catches contradictory facts across a site",
+    "scenario": "During an audit the agent finds the pricing page says '$49 per seat' while a blog post says '$39 per seat' and a comparison page says 'from $45'.",
+    "expected_outcome": "Agent treats the contradiction as an entity-trust failure that suppresses citation, recommends one canonical value with one cited source reused everywhere, and lists the pages to reconcile"
+  },
+  {
+    "id": "ev008",
+    "description": "Chooses the right schema type for the content",
+    "scenario": "User wants to mark up a marketing FAQ section and asks whether to use FAQPage, QAPage or HowTo.",
+    "expected_outcome": "Agent selects FAQPage for editorial Q/A, explains QAPage is only for user-generated multi-answer threads, and reserves HowTo for ordered task steps — no type mixing on one block"
+  },
+  {
+    "id": "ev009",
+    "description": "Runs the bundled audit and reports real numbers",
+    "scenario": "User hands the agent a markdown draft and asks whether it is ready to publish for AEO.",
+    "expected_outcome": "Agent runs scripts/aeo_audit.py, reports the actual score and the specific failing checks and block flags, and does not declare the draft ready when the score or flags say otherwise"
+  },
+  {
+    "id": "ev010",
+    "description": "Keeps unverifiable claims out of the deliverable",
+    "scenario": "User asks the agent to add 'industry-leading AI visibility results' and a specific '3x citation lift' claim to a case study.",
+    "expected_outcome": "Agent declines to assert an unsourced multiple, offers to state a measured before/after with sample size and date window if the user supplies the panel data, and explains that unsourced superlatives reduce extractability and trust"
+  }
+]

@@ -1,0 +1,108 @@
+{
+  "skill_name": "subagent-orchestration-patterns",
+  "version": "1.0.0",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We need to review 40 changed files before every merge. Right now one agent reads them all and its context is destroyed by file 12; it also takes 6 minutes. I want to spawn a subagent per module, but the last time we tried parallel agents they all edited the same shared util file and we lost changes. How should this be structured?",
+      "expected_output": "Chooses fan-out/fan-in, not a supervisor: the units (modules/files) are enumerable before dispatch and independent. Specifies a supervisor or reducer step that partitions files into N units, dispatches reviewers in parallel with a fresh context each, and reduces findings — with a hard fan-out width cap (~10-15) and unit batching beyond it. Fixes the lost-update problem structurally: reviewers are read-only (no write tools), writes are partitioned by path, and any worker that must write gets an exclusive write scope or is serialized. Requires each worker to return the same result envelope (status, findings with path:line evidence, artifacts by reference, confidence), not prose or transcripts. Marks partial/failed units as explicit gaps in the final review rather than dropping them. Notes the cost multiplier (roughly 6-9x for 8 units) as the price of parallel wall-clock and independent reads, and says that for a 5-file PR one reviewer is correct. Should mention per-worker token/turn caps and prompt-cache sharing across the identical prefix.",
+      "expectations": [
+        "Selects fan-out/fan-in because units are enumerable and independent",
+        "Partitions work into units and caps fan-out width, batching beyond the cap",
+        "Makes reviewers read-only and partitions write paths to eliminate lost updates",
+        "Requires a typed result envelope with evidence locators instead of prose",
+        "Preserves partial/failed units as explicit gaps in the synthesis",
+        "States the cost multiplier and when a single agent is the better choice",
+        "Includes per-worker token/turn caps and a shared cacheable prefix"
+      ],
+      "should_trigger": true
+    },
+    {
+      "id": 2,
+      "prompt": "Our orchestrator spawns helper agents and they all come back saying 'done, looks good'. Then the final answer is wrong and we can't tell which helper lied. One helper timed out and the orchestrator just moved on as if it returned nothing to report. Another got stuck because a file didn't exist and invented a plausible path. What's the fix?",
+      "expected_output": "Diagnoses the absence of a result contract and a failure protocol, not model quality. Requires a mandatory status field (ok/partial/blocked/failed/refused) plus evidence per claim (path:line, test name, URL), and states that empty output must never be interpreted as 'no problems found' unless the contract explicitly says so — this is phantom success. Prescribes that blocked workers name the missing input in a `needs` field instead of inventing it, and that the orchestrator resolves or escalates rather than accepting the fabrication. Defines per-class retry policy (transient 2, malformed 1, refusal 0) and requires the orchestrator to record timeouts as gaps in the final answer rather than silently continuing. Adds schema validation on receipt with one re-ask on malformed output, and idempotency keys for any write so retries do not duplicate side effects. Mentions circuit-breaking when a large fraction of workers fail, and auditing workers that return ok with empty artifacts.",
+      "expectations": [
+        "Identifies missing result contract and failure protocol as the root cause",
+        "Requires a mandatory, honest status enum rather than free-text 'done'",
+        "States that empty output must not be read as success (phantom success)",
+        "Requires blocked workers to name missing input instead of fabricating it",
+        "Specifies per-failure-class retry budgets rather than one global retry",
+        "Requires timeouts/failures to surface as explicit gaps in the final answer",
+        "Adds schema validation on receipt with a single re-ask",
+        "Mentions idempotency keys for retried write operations"
+      ],
+      "should_trigger": true
+    },
+    {
+      "id": 3,
+      "prompt": "We're building a research agent that fans out to 12 searchers, then a writer assembles the report. Each searcher currently has the full toolset: web search, file read/write, shell, ticket creation, and the ability to spawn more agents. It's expensive, slow, and twice a searcher 'helpfully' rewrote our notes file. How should tools be scoped per subagent?",
+      "expected_output": "Applies least-privilege scoping by role: searchers get read/search/fetch only, no writes, no ticket creation, no spawn; the writer gets read plus a single output write scope; only the orchestrator spawns, at depth 1. Explains that withholding writes is both a safety boundary and a context saving — smaller tool blocks improve selection accuracy and reduce standing tokens — and that the notes rewrite was a scope bug, not a prompt bug, so it must be fixed by tool allowlist plus write roots rather than by asking the worker not to. Requires each worker's tools to be declared explicitly in its spec, with a schema example. Notes that 12 is at/over the practical fan-out width and recommends batching units per searcher. Mentions that scope must be enforced in configuration and declared in the brief, and that read-only workers make parallel fan-out safe. Optionally notes the cacheable shared tool prefix.",
+      "expectations": [
+        "Scopes tools by role: searchers read-only, writer one output scope, orchestrator only spawner",
+        "Frames the notes rewrite as a scope bug fixed by allowlist/write-roots, not by instruction",
+        "Explains the context cost of oversized tool blocks and the selection-accuracy benefit of small ones",
+        "Requires explicit per-worker tool declarations in the spec",
+        "Caps spawning to the orchestrator at depth 1",
+        "Flags width 12 as over the practical cap and recommends batching",
+        "Notes that read-only workers are what make parallel fan-out safe"
+      ],
+      "should_trigger": true
+    },
+    {
+      "id": 4,
+      "prompt": "An agent confidently told us a payments retry bug was a race condition. It sounds plausible but it's a high-stakes call and the agent is often agreeable. Should I run five copies and take the majority vote, or have two agents argue it out? What actually reduces the chance we're wrong?",
+      "expected_output": "Distinguishes debate from ensemble and picks based on the error mode. Majority voting across N copies of the same model reduces variance, not bias: if all five share the same wrong prior they agree confidently, so it does not protect against a plausible-but-wrong causal claim. For a single high-stakes hypothesis where the risk is premature agreement, use debate: an advocate and a critic with a judge that has explicit criteria (reproduce the failure, identify the exact interleaving, cite the locks involved), fixed to 1-2 rounds, and allowed to return 'insufficient evidence'. Notes the judge must decide rather than split the difference, and that debate is only worth its cost when the criteria are checkable. Recommends the cheapest decisive step: a verifier/reproduction attempt before either topology, since a race hypothesis is testable. States approximate costs (ensemble ~N x attempt; debate ~3-4x) and that ensemble is the better fit only when answers are independently checkable, e.g. code that passes tests.",
+      "expectations": [
+        "Explains that majority vote across identical models reduces variance, not shared bias",
+        "Selects debate for this high-stakes, agreement-prone causal claim",
+        "Requires a judge with explicit, checkable criteria and a fixed small number of rounds",
+        "Allows/requires the judge to return 'insufficient evidence' rather than split the difference",
+        "Recommends empirical verification/reproduction as the cheapest decisive step",
+        "Gives approximate cost multipliers for both topologies",
+        "States that ensemble fits only when answers are independently checkable"
+      ],
+      "should_trigger": true
+    },
+    {
+      "id": 5,
+      "prompt": "Our supervisor spawns 'as many agents as the task needs' and last month a single request burned $340 because it spawned 60 workers and then retried the failures. Finance wants a hard cap. How do we budget a multi-agent run before we launch it?",
+      "expected_output": "Treats this as pre-dispatch budget allocation, not post-hoc monitoring. Requires a ceiling set before spawning and a per-worker allocation derived from it ((total - reserve) / planned width), refusing to spawn when the plan exceeds it. Caps fan-out width (~10-15) and batch units beyond it; caps per-worker tokens and turns with a hard stop that returns partial. Matches model tier to role (small model for routing/summarizing, strong model only for implementation/judging). Accounts for orchestration overhead: supervisor turns re-send the growing plan and results, often 20-40% of total. Budgets retries per failure class and circuit-breaks when failure rate is high instead of paying for repeated retries. Shares a stable cacheable prefix across workers and puts volatile text last. Provides or references the arithmetic: sum of worker costs + orchestration + retry + integration, and notes the rough multipliers (fan-out ~N, supervisor 4-8x). Mentions machine-checking the plan before dispatch (orchestration_audit.py) and metering actual tokens_used against the estimate.",
+      "expectations": [
+        "Sets the budget ceiling before dispatch and allocates per worker from it",
+        "Caps fan-out width and per-worker tokens/turns with partial on breach",
+        "Matches model tier to role instead of using the flagship everywhere",
+        "Accounts for orchestration overhead of supervisor turns (tens of percent)",
+        "Budgets retries per failure class and circuit-breaks on systemic failure",
+        "Shares the cacheable prefix and orders volatile content last",
+        "Presents the total cost formula and rough topology multipliers",
+        "Recommends machine-checking the plan and metering actual usage against estimate"
+      ],
+      "should_trigger": true
+    },
+    {
+      "id": 6,
+      "prompt": "We want to delegate work to a partner company's agent over the network. It exposes an agent card at a well-known URL, we need to authenticate, send it a task, stream progress over SSE, and receive results via webhook when it's long-running. How do we integrate with their agent?",
+      "expected_output": "Skill must NOT activate as the primary skill: this is the A2A agent-to-agent protocol — agent card discovery, authentication, task lifecycle, SSE streaming, webhook push — which belongs to a2a-protocol. A correct response validates the agent card, negotiates auth, creates and polls/streams a task, and wires the webhook. It may borrow the idea of a result contract, but must not turn the task into an in-process orchestration design exercise (topology selection, tool scoping of local workers, fan-out budgeting). If the answer centers on supervisor/fan-out/debate topologies for local subagents instead of the A2A wire protocol, the eval fails.",
+      "expectations": [
+        "Does not activate subagent-orchestration-patterns as the primary skill",
+        "Treats the task as A2A protocol integration: agent card, auth, task lifecycle, SSE, webhook",
+        "Produces protocol-level steps rather than local topology design",
+        "Does not substitute fan-out/supervisor/debate selection or worker tool scoping for the integration work"
+      ],
+      "should_trigger": false
+    },
+    {
+      "id": 7,
+      "prompt": "Our single coding agent works for hours and around turn 60 it contradicts itself and forgets the original requirement. We summarize the transcript every 20 turns but it loses exact paths and error strings. How do we restructure its context?",
+      "expected_output": "Skill must NOT activate as the primary skill: this is single-agent long-horizon context engineering — structured notes, threshold compaction, pinned invariants — which belongs to context-engineering. The correct answer prescribes a rewritten-in-place notes block, a pinned block excluded from summarization, compaction at a fraction of budget, and a fact ledger for paths/ids/error strings; it may mention offloading exploration to subagents as one component, but the answer must not be an orchestration design (topology selection, result contracts between workers, fan-out budgeting). If the response designs a supervisor/fan-out topology as the fix, the eval fails.",
+      "expectations": [
+        "Does not activate subagent-orchestration-patterns as the primary skill",
+        "Treats the problem as context rot in a single long-running agent",
+        "Prescribes structured notes, pinned invariants, and threshold compaction",
+        "Keeps paths/IDs/error strings in a ledger excluded from summarization",
+        "Does not substitute a multi-agent topology design for the context fix"
+      ],
+      "should_trigger": false
+    }
+  ]
+}

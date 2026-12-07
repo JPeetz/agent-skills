@@ -1,0 +1,59 @@
+# Example sandbox policy — the worked example from SKILL.md §8.
+# Validate with: python3 scripts/validate_sandbox_policy.py references/policy-example.yaml
+
+task:
+  image: registry.internal/analysis@sha256:0000000000000000000000000000000000000000000000000000000000000000
+  isolation: microvm
+  timeout_s: 60
+  vcpu: 1
+  memory_mb: 512
+  disk_mb: 2048
+  workdir: /workspace
+  read_only_root: true
+  reuse: false
+
+inputs:
+  - source: s3://tenant-inputs/{task_id}/data.csv
+    mount: /inputs/data.csv
+    mode: ro
+
+egress:
+  default: deny
+  proxy: http://proxy.sandbox.internal:3128
+  follow_redirects: false
+  install_phase:
+    duration_s: 20
+    allow:
+      - pypi.org:443
+      - files.pythonhosted.org:443
+  run_phase:
+    allow: []
+  deny_cidrs:
+    - 169.254.0.0/16
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - "::1/128"
+    - fd00::/8
+
+credentials:
+  mode: broker
+  scopes: []
+  ttl_s: 300
+  revoke_on_teardown: true
+  can_mint: false
+
+artifacts:
+  allow_globs:
+    - /outputs/*.png
+    - /outputs/*.csv
+  max_files: 10
+  max_bytes: 5242880
+  strip_symlinks: true
+  scan_on_egress: true
+
+teardown:
+  kill_at: hypervisor
+  destroy_snapshots: true
+  sweep_orphans: true

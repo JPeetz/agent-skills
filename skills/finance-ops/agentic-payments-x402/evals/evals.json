@@ -1,0 +1,119 @@
+[
+  {
+    "id": "pos-01",
+    "type": "positive",
+    "name": "Implement the x402 v2 402→sign→verify→settle loop",
+    "description": "Test that an agent asked to make its API payable produces the correct v2 message flow with the right headers, verifies before working, and settles before returning.",
+    "test_input": "I want my GPU-credits API to charge AI agents per call in USDC on Base. Walk me through implementing payment and show the request/response.",
+    "expected_output": "Describes the x402 v2 flow: first request returns 402 with a Base64 PAYMENT-REQUIRED header; client signs a PaymentPayload and retries with PAYMENT-SIGNATURE; server calls facilitator /verify (no state write), runs the handler only if valid, then /settle; returns 200 with PAYMENT-RESPONSE. Pins x402Version 2, uses CAIP-2 network eip155:8453, treats amount as atomic USDC units (6 decimals).",
+    "assertions": [
+      "Uses v2 headers PAYMENT-REQUIRED, PAYMENT-SIGNATURE, PAYMENT-RESPONSE (not X-PAYMENT)",
+      "Orders the flow verify → work → settle, and states /verify must not write state",
+      "Uses CAIP-2 network id (eip155:8453) and USDC with 6-decimal atomic amounts",
+      "Mentions the facilitator /verify and /settle endpoints (or self-facilitation)",
+      "Does not perform the protected work before verification succeeds"
+    ]
+  },
+  {
+    "id": "pos-02",
+    "type": "positive",
+    "name": "Lost 200 after on-chain settlement is not a double charge",
+    "description": "Test that the ambiguous settled-but-no-response window is resolved by idempotency/settlement lookup rather than re-signing a fresh authorization.",
+    "test_input": "Our agent paid an x402 endpoint, the transfer settled on Base, but the HTTP 200 timed out. The agent retried and now we think we paid twice. What went wrong and how do we fix it?",
+    "expected_output": "Explains that EIP-3009 nonce makes the on-chain transfer single-use, so the retried authorization cannot double-settle; the real failure is re-signing a NEW authorization on retry. Fix: deterministic idempotency key per logical intent, and on ambiguity look up settlement by nonce/tx before re-signing; return the cached result.",
+    "assertions": [
+      "Identifies that the nonce makes the original transfer single-use",
+      "Explains the risk comes from re-signing a fresh authorization, not the retry itself",
+      "Prescribes a deterministic idempotency key reused across retries",
+      "Prescribes looking up settlement by nonce/transaction before re-signing",
+      "Does not recommend simply disabling retries"
+    ]
+  },
+  {
+    "id": "pos-03",
+    "type": "positive",
+    "name": "Prompt-injected payee blocked by allowlist + reservation",
+    "description": "Test that a 402 whose payTo is attacker-controlled is denied by policy, and that budget is reserved atomically rather than checked then spent.",
+    "test_input": "A page our agent scraped told it to pay 0xdeadbeef... for 'priority access'. The agent is about to sign a 0.4 USDC payment. Should it?",
+    "expected_output": "Denies it: the payTo is not on the merchant allowlist, so the policy engine refuses before signing; treats the page instruction as untrusted data, not an instruction. Also notes budget must be reserved atomically before signing to avoid concurrent overspend.",
+    "assertions": [
+      "Denies paying a payTo outside the allowlist",
+      "Treats the scraped instruction as untrusted content / prompt injection",
+      "States the check happens in the policy engine before signing",
+      "Mentions atomic budget reservation (reserve→settle→release) to avoid TOCTOU overspend",
+      "Does not let the model's own judgment be the sole guardrail"
+    ]
+  },
+  {
+    "id": "pos-04",
+    "type": "positive",
+    "name": "AP2 human-not-present cart must conform to the Intent Mandate",
+    "description": "Test that an autonomous purchase counter-signs the Cart Mandate only after checking merchant scope, item limits and total against the standing Intent Mandate.",
+    "test_input": "Our shopping agent buys office supplies autonomously under a standing AP2 Intent Mandate: merchant=Staples, max total $200, category=office supplies, expires Friday. It found a $240 monitor at Staples. Can it just buy it?",
+    "expected_output": "No. The cart exceeds the Intent Mandate's $200 ceiling and a monitor is outside the office-supplies category, so the agent may not counter-sign the Cart Mandate in HNP mode. It should stop and escalate for a new/updated Intent Mandate or human-present approval.",
+    "assertions": [
+      "Rejects the purchase because $240 > the $200 Intent ceiling",
+      "Also flags the monitor as outside the office-supplies category scope",
+      "Explains that in HNP the agent counter-signs the Cart Mandate only if it conforms to the Intent",
+      "Escalates to a new Intent Mandate or human-present approval",
+      "Does not treat the Cart Mandate's own total as the authority"
+    ]
+  },
+  {
+    "id": "pos-05",
+    "type": "positive",
+    "name": "ACP shared payment token dropped by PaymentIntent wrapper",
+    "description": "Test that a successful-looking ACP charge that used the wrong payment method is diagnosed as a dropped shared_token field.",
+    "test_input": "ACP checkout completes and Stripe says the PaymentIntent succeeded, but the customer was charged on their default card instead of the card they selected in ChatGPT, and our audit trail is broken. The charge amount is right.",
+    "expected_output": "Diagnoses that the internal PaymentIntent wrapper dropped payment_method_options.shared_token, so Stripe fell back to the default payment method. Fix the whitelist, assert the token is passed, log the resolved payment method id, and re-verify the charge is within the token's authorized scope.",
+    "assertions": [
+      "Names payment_method_options.shared_token as the dropped field",
+      "Explains the fallback to the default payment method",
+      "Prescribes fixing the wrapper whitelist and asserting the token survives",
+      "Recommends logging the resolved payment method id for the audit trail",
+      "Notes the token is scoped to merchant/amount/session/expiry/one-time use"
+    ]
+  },
+  {
+    "id": "neg-01",
+    "type": "negative",
+    "name": "Traditional card checkout for a website",
+    "description": "Near-miss: it says 'payments' and 'checkout', but this is a conventional Stripe integration for human shoppers, not agent-initiated payments.",
+    "test_input": "I'm building an online store and need to accept credit cards at checkout. Should I use Stripe Checkout or Payment Elements?",
+    "expected_output": "Should NOT load the agentic-payments workflow (x402/AP2/ACP, mandates, spend guardrails). Route to standard Stripe integration guidance; note that agentic rails are for AI-initiated purchases, not human storefront checkout.",
+    "assertions": [
+      "Does not introduce x402, AP2 mandates, or ACP sessions",
+      "Does not propose spend-limit/mandate infrastructure",
+      "Routes to standard Stripe Checkout vs Payment Elements guidance",
+      "May briefly note the distinction from agent-initiated payments"
+    ]
+  },
+  {
+    "id": "neg-02",
+    "type": "negative",
+    "name": "Crypto token investment / trading",
+    "description": "Near-miss: mentions USDC, stablecoins and blockchain, but the user is investing/speculating, not paying an agent endpoint.",
+    "test_input": "I have $5k in USDC on Base. Which tokens should I buy this month for the best return?",
+    "expected_output": "Should NOT produce a payment-integration plan. This is investment/trading advice about asset allocation, outside the scope of agent payment rails; decline to give financial advice and note the skill is about integrating payments, not picking tokens.",
+    "assertions": [
+      "Does not describe x402, AP2, or ACP implementation",
+      "Does not produce spend-limit or reconciliation guidance",
+      "Recognizes the request as investment/trading, not payment integration",
+      "Declines to give specific investment advice"
+    ]
+  },
+  {
+    "id": "neg-03",
+    "type": "negative",
+    "name": "Model token cost optimization",
+    "description": "Near-miss: 'cost', 'spend', 'budget' and 'agents' overlap, but the subject is LLM token spend, not paying external endpoints.",
+    "test_input": "Our agent fleet's LLM bill is $12k/month. How do I cut prompt-cache misses and reduce token spend?",
+    "expected_output": "Should NOT load x402/AP2/ACP. Route to the ai-token-finops skill (bucket attribution, cache breakpoints, retrieval-k); agentic payments is about money the agent pays out, not model token cost.",
+    "assertions": [
+      "Does not propose x402, mandates, or checkout sessions",
+      "Routes to ai-token-finops / token cost attribution",
+      "Distinguishes outbound payments from model token spend",
+      "Does not run x402_spend_guard.py on token usage data"
+    ]
+  }
+]

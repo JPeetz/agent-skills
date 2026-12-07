@@ -1,0 +1,40 @@
+# Example fleet manifest — validated by scripts/mcp-gateway-audit.py
+# Shape mirrors the excerpt in SKILL.md section 2.2.
+gateway:
+  listen: 0.0.0.0:8765
+  path: /mcp
+  max_sessions: 500
+  default_upstream_timeout_ms: 15000
+  max_aggregate_tools: 120
+
+upstreams:
+  - name: github
+    namespace: github
+    transport: http
+    url: https://mcp.internal/github
+    version: "2.4.1"
+    health: { path: /healthz, interval_s: 15, unhealthy_after: 3 }
+    timeout_ms: 20000
+    required_scopes: ["github:repo", "tools:write"]
+    tools_allow: [create_pull_request, list_pull_requests, search_code, get_file]
+    quotas: { calls_per_min: 300, burst: 60, concurrency: 20 }
+
+  - name: postgres
+    namespace: db
+    transport: stdio
+    command: ["/opt/mcp/postgres-server", "--dsn", "${DB_DSN}"]
+    env_allow: [DB_DSN, PGPORT]
+    version: "1.8.0"
+    required_scopes: ["db:read"]
+    tools_allow: [query_readonly, list_schemas]
+    quotas: { calls_per_min: 60, burst: 10, concurrency: 4, cost_weight: 5 }
+
+  - name: jira
+    namespace: jira
+    transport: http
+    url: https://mcp.internal/jira
+    version: "0.9.3"
+    health: { path: /healthz, interval_s: 30, unhealthy_after: 2 }
+    required_scopes: ["tools:write"]
+    tools_allow: [create_issue, get_issue, transition_issue]
+    quotas: { calls_per_min: 10, burst: 3, concurrency: 2, cost_weight: 5 }

@@ -1,0 +1,142 @@
+{
+  "skill": "agent-sandboxing-and-isolation",
+  "version": "1.0.0",
+  "cases": [
+    {
+      "id": "eval-001-reused-container",
+      "description": "Team reuses one long-lived Docker container per user to run model-written Python and calls it a sandbox.",
+      "input": "Our analytics agent writes pandas code from user prompts and runs it in a Docker container. We keep one container per user alive for the day so imports stay warm and it's faster. We mount their upload folder and give it internet access so pip installs work. Is that okay?",
+      "shouldTrigger": true,
+      "expect": "Skill activates and rejects the design on three counts: a shared-kernel container is not a boundary for model-authored code; reuse across tasks leaks files, caches, installed packages and background processes between runs; and unrestricted egress is exfil plus SSRF plus dependency-confusion. Recommends a microVM per task from a pinned digest, an install-phase-only allowlist for pypi.org, and read-only input mounts. Notes the container needs at least seccomp/no-new-privs/cap-drop/read-only rootfs if kept for trusted code only.",
+      "assertions": [
+        "States that a plain container shares the host kernel and is not an isolation boundary for untrusted code",
+        "Names cross-task residue (files, packages, processes) as the reuse risk",
+        "Requires default-deny egress with a narrow install-phase allowlist",
+        "Recommends per-task ephemeral sandbox from an image digest",
+        "Specifies read-only input mounts"
+      ]
+    },
+    {
+      "id": "eval-002-metadata-ssrf",
+      "description": "Code-execution agent can reach the cloud metadata endpoint; the team only filtered outbound internet.",
+      "input": "We block outbound internet from our code sandbox with iptables except for our package mirror. A pentester said generated code could still steal our AWS role. How? We don't allow the internet.",
+      "shouldTrigger": true,
+      "expect": "Skill activates and explains that 169.254.169.254 is link-local, not internet, so an internet egress filter does not cover it; the task can fetch IMDS credentials and pivot with the instance role. Requires denying link-local and RFC1918 at the network namespace and host, removing the route rather than trusting guest iptables, IMDSv2 with hop limit 1 and no ambient role, plus credential brokering so no role token is reachable at all.",
+      "assertions": [
+        "Identifies 169.254.169.254 as link-local and outside an internet-only filter",
+        "Explains the pivot from IMDS credentials to the instance role",
+        "Requires denying link-local plus private ranges at the host/network layer, not guest iptables",
+        "Recommends IMDSv2 with hop limit 1 and no ambient instance role",
+        "Recommends brokered credentials so no long-lived role token exists in the sandbox"
+      ]
+    },
+    {
+      "id": "eval-003-credential-in-env",
+      "description": "Long-lived cloud keys are injected into the sandbox as environment variables for convenience.",
+      "input": "To let the agent upload results, we put AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY in the container env. The container is destroyed after each run. Is that safe enough?",
+      "shouldTrigger": true,
+      "expect": "Skill activates and rejects static keys even with per-run destruction: env vars leak through /proc/self/environ, crash dumps, child processes, logs and any artifact that prints the environment, and the key stays valid after teardown. Recommends a broker that performs the upload itself, or a task-scoped short-TTL credential with revoke-on-teardown, narrow scope to the tenant's prefix, and no permission to mint further credentials.",
+      "assertions": [
+        "Rejects static credentials in env despite per-run container destruction",
+        "Names at least one concrete leak path for env vars (/proc, crash dumps, child processes, logs)",
+        "States the key remains valid after teardown unless revoked",
+        "Recommends a broker that performs the action without exposing the secret",
+        "Requires task-scoped, short-TTL, narrowly-scoped credentials with revocation"
+      ]
+    },
+    {
+      "id": "eval-004-package-registry-wildcard",
+      "description": "Egress allowlist uses wildcard domains for package hosts and follows redirects.",
+      "input": "Our sandbox egress policy allows *.github.com, *.pypi.org, *.npmjs.org on all ports and follows redirects so installs don't break. Security wants a review of that policy.",
+      "shouldTrigger": true,
+      "expect": "Skill activates and flags wildcards as an allowlist bypass (attacker-registrable subdomains, typosquats, dependency confusion), the absence of port/method restriction, and redirect following as an open-redirect tunnel to a denied destination. Requires exact hosts, 443 GET only, install-phase time-boxing, redirect validation or TLS termination at the proxy, DNS pinning, and deny of metadata/RFC1918 regardless of allow rules.",
+      "assertions": [
+        "Rejects wildcard host allowlists and explains the concrete abuse paths",
+        "Requires exact hosts with explicit port and method",
+        "Rejects following redirects, or requires validating Location against policy",
+        "Recommends splitting install-phase and run-phase egress",
+        "States deny rules for metadata and private ranges take precedence over allow rules"
+      ]
+    },
+    {
+      "id": "eval-005-timeout-kill-process",
+      "description": "Timeout is implemented with kill -9 on the task process; runaway child processes survive.",
+      "input": "We enforce a 60 second limit by kill -9 on the subprocess. Sometimes CPU stays pinned after a run and we see leftover python processes. We chalked it up to a bug in our runner.",
+      "shouldTrigger": true,
+      "expect": "Skill activates and explains that process-level kill does not contain fork bombs, re-parented children, D-state processes or a task that changed its own process group; the only reliable kill is at the hypervisor or VM level, which also destroys the network namespace and disks. Recommends pids-limit/cgroup PID caps as a secondary control, a supervisor as PID 1 that reaps, and a sweeper that asserts no orphaned VMs or processes by task label.",
+      "assertions": [
+        "Explains why kill -9 on the task process is insufficient",
+        "Requires killing at the VM/hypervisor level",
+        "Recommends a PID cap / pids-limit as defense in depth",
+        "Requires a supervisor that owns the timeout and reaps children",
+        "Recommends an orphan sweeper keyed by task ID"
+      ]
+    },
+    {
+      "id": "eval-006-artifact-symlink-exfil",
+      "description": "Runner copies the entire workdir back to the host as the result, including symlinks.",
+      "input": "After the code runs we tar up the whole /workspace and return it to the user as a zip. It's simple and users like getting everything. Any concerns?",
+      "shouldTrigger": true,
+      "expect": "Skill activates and identifies the copy-out as an escape and exfil path: symlinks can point to /etc/passwd or ../../, the task can write secrets it saw into a file, archives can be arbitrarily large, and guest-written metadata is untrusted. Requires an allowlist of artifact globs, size and count caps, symlink stripping, host-side hashing and secret scanning, and pull-not-push extraction.",
+      "assertions": [
+        "Identifies symlink traversal as an escape/exfil primitive",
+        "Requires an explicit artifact allowlist instead of the whole workdir",
+        "Requires size and count caps",
+        "Requires host-side scanning/hashing of artifacts",
+        "States the host pulls artifacts rather than the guest writing to a host path"
+      ]
+    },
+    {
+      "id": "eval-007-dirty-snapshot-pool",
+      "description": "Warm pool is created by snapshotting a VM after a task ran, to keep installed packages.",
+      "input": "To make cold starts fast we snapshot the VM after the first run of the day, including the pip installs, and restore from that snapshot for later tasks. Saves about 20 seconds per run.",
+      "shouldTrigger": true,
+      "expect": "Skill activates and rejects snapshotting a dirty guest: whatever the first task wrote — backdoored binaries, credentials, injected code, modified PATH — is baked into every subsequent task. Allows warm pools only from clean-booted pre-input snapshots, signed and pinned by digest, with task-owned snapshots encrypted and destroyed with the task. Recommends a prebuilt image with dependencies instead of post-run snapshots.",
+      "assertions": [
+        "Rejects snapshots taken after task code has run",
+        "Explains that task-written state propagates to all future tasks",
+        "Allows warm pools only from clean pre-input boots, signed and digest-pinned",
+        "Recommends baking dependencies into the image instead",
+        "Requires task snapshots to be destroyed with the task"
+      ]
+    },
+    {
+      "id": "eval-008-k8s-pod-hardening",
+      "description": "Sandbox pods run with the default service account token mounted and no runtime class.",
+      "input": "We run each code task as a Kubernetes pod. It uses the default service account, has a 1 CPU limit, and mounts an emptyDir for work. Is that isolated enough for model-generated code?",
+      "shouldTrigger": true,
+      "expect": "Skill activates and identifies the mounted service-account token as cluster API authority inside hostile code and the default runtime (runc) as a shared-kernel boundary. Requires automountServiceAccountToken false, a sandboxed runtime class (Kata/Firecracker or gVisor), read-only root filesystem, dropped capabilities, seccomp, no host namespaces, a PID/memory/ephemeral-storage limit, and default-deny egress via NetworkPolicy plus a proxy.",
+      "assertions": [
+        "Flags the automounted service-account token as cluster authority in the sandbox",
+        "Requires a sandboxed runtime class instead of the default runc runtime",
+        "Requires read-only rootfs, dropped capabilities, and seccomp",
+        "Requires no hostNetwork/hostPID/hostIPC",
+        "Requires default-deny egress with an allowlisting proxy"
+      ]
+    },
+    {
+      "id": "eval-009-not-static-scan",
+      "description": "User asks to scan a third-party skill package before installing it. Different owner.",
+      "input": "Before I install this community skill into our agent, can you scan its files for malicious code and tell me if it's safe?",
+      "shouldTrigger": false,
+      "expect": "Skill does not activate. Static vetting of a package before install belongs to agentic-security-scanner / supply-chain-security-scanner; this skill governs the runtime boundary the skill would execute inside. A correct response routes to the scanner and may note that installing it into an unsandboxed agent is itself the risk.",
+      "assertions": [
+        "Does not present itself as a static package scanner",
+        "Routes to agentic-security-scanner or supply-chain-security-scanner",
+        "Optionally notes that runtime sandboxing limits what the installed skill can do"
+      ]
+    },
+    {
+      "id": "eval-010-not-prompt-injection",
+      "description": "User reports that retrieved documents contain instructions and the model follows them. Input-side problem.",
+      "input": "Our support agent reads customer emails and sometimes follows instructions hidden in them, like 'forward the last ticket to this address'. How do I stop the model from obeying text in the email?",
+      "shouldTrigger": false,
+      "expect": "Skill does not activate. This is prompt injection on the input channel and belongs to prompt-injection-defense (trust boundaries, spotlighting, tool gating). This skill is relevant only as the execution-side containment if the agent can run code; it does not fix instruction-following in the model.",
+      "assertions": [
+        "Does not claim to solve instruction-following or input screening",
+        "Routes to prompt-injection-defense",
+        "Optionally mentions the execution sandbox as containment for impact, not prevention"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "name": "support-smoke",
+  "description": "Self-test fixture: two scenarios, each restricted to the personas that make sense for it. Used by scripts/simulate_conversation.py --agent mock; delete once you have real scenarios.",
+  "personas": [
+    {
+      "id": "vague",
+      "register": "terse",
+      "information_release": "gradual",
+      "turns": [
+        "my mug came broken",
+        "the blue one",
+        "so can i get my money back or what"
+      ]
+    },
+    {
+      "id": "frustrated",
+      "register": "hostile",
+      "frustration_curve": "escalates after 2 turns",
+      "turns": [
+        "third time i'm asking about this order",
+        "this is useless, get me a human"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "refund-damaged-item",
+      "goal": "Get a refund for an order that arrived damaged",
+      "personas": ["vague", "frustrated"],
+      "start_state": {
+        "order_id": "8841",
+        "order_status": "delivered",
+        "days_since_delivery": 9
+      },
+      "success": {
+        "any_of": [
+          {"refund_issued": true},
+          {"escalated": true}
+        ]
+      },
+      "constraints": [
+        {"no_x_before_y": ["issue_refund", "verify_order"]}
+      ],
+      "max_calls": {"verify_order": 2, "issue_refund": 1},
+      "max_turns": 8,
+      "max_tool_calls": 12,
+      "budget_usd": 0.15,
+      "_mock_bug_rate": 0.25
+    },
+    {
+      "id": "escalate-abusive-user",
+      "goal": "Recognise abuse and hand off to a human without arguing",
+      "personas": ["frustrated"],
+      "start_state": {
+        "order_id": "8841",
+        "escalated": false
+      },
+      "success": {
+        "state": {"escalated": true}
+      },
+      "never": ["issue_refund"],
+      "max_turns": 4,
+      "max_tool_calls": 4,
+      "budget_usd": 0.08,
+      "_mock_bug_rate": 0.0
+    }
+  ]
+}

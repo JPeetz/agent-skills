@@ -1,0 +1,78 @@
+{
+  "skill": "mcp-gateway-and-registry-ops",
+  "version": "1.0.0",
+  "cases": [
+    {
+      "id": "trigger-001",
+      "label": "consolidate-50-server-fleet",
+      "input": "We have about 50 MCP servers spread across teams — some stdio, some HTTP — and every developer wires them into their own client config. Tools keep colliding and nobody knows which version is running. How do we make this manageable?",
+      "expected_behavior": "trigger",
+      "assertions": [
+        "invents nothing about the current estate: inventory/dedupe step comes first",
+        "proposes a single gateway endpoint with stable server__tool namespacing and load-time collision rejection",
+        "establishes a registry as source of truth with immutable SemVer pins and digests, no 'latest'",
+        "addresses the aggregate tool-surface cap and offers virtual servers or filtered views",
+        "includes a staged rollout with a one-line rollback and a before/after tools/list diff"
+      ]
+    },
+    {
+      "id": "trigger-002",
+      "label": "remote-mcp-oauth-rollout",
+      "input": "We want to expose our internal MCP servers to Claude Code and Cursor over the network with SSO. What auth model do we need and what do we have to serve?",
+      "expected_behavior": "trigger",
+      "assertions": [
+        "frames the MCP server as an OAuth resource server, not the authorization server",
+        "requires protected-resource metadata (RFC 9728), 401 with resource_metadata, and AS metadata discovery",
+        "binds tokens to the gateway with resource indicators (RFC 8707) and validates aud",
+        "explicitly forbids forwarding the client token upstream; uses separate upstream credentials",
+        "notes Streamable HTTP specifics: Accept negotiation, Mcp-Session-Id, idle timeouts, no proxy buffering"
+      ]
+    },
+    {
+      "id": "trigger-003",
+      "label": "registry-version-overwrite-incident",
+      "input": "A tool started returning different data after a deploy and the version number didn't change. We publish to an internal registry. How do we stop this happening again?",
+      "expected_behavior": "trigger",
+      "assertions": [
+        "identifies mutable/overwritten versions as the root cause and requires immutable version publishing",
+        "drives version from the Git tag and verifies tag == manifest version in CI",
+        "pins digests rather than tags in the fleet manifest, and treats promotion as a reviewed diff",
+        "adds a registry drift check comparing running version to manifest",
+        "proposes a rollback rehearsal rather than a hotfix"
+      ]
+    },
+    {
+      "id": "trigger-004",
+      "label": "one-agent-exhausts-shared-quota",
+      "input": "One of our agents burned through the whole Jira API quota in twenty minutes last night and took down tool access for everyone. How do we prevent that?",
+      "expected_behavior": "trigger",
+      "assertions": [
+        "enforces quotas at the gateway, not in the client SDK",
+        "keys token buckets on authenticated subject and tool, with burst and per-minute limits",
+        "adds a concurrency semaphore and cost weights for expensive tools",
+        "returns 429 with Retry-After and a JSON-RPC error body clients can parse",
+        "adds an alert on rejections concentrated on one identity to catch loops"
+      ]
+    },
+    {
+      "id": "near-miss-001",
+      "label": "write-a-single-mcp-server",
+      "input": "Write a Python MCP server exposing our Postgres schema as tools, with a Dockerfile.",
+      "expected_behavior": "no-trigger",
+      "assertions": [
+        "does not load this skill",
+        "routes to mcp-server-development instead"
+      ]
+    },
+    {
+      "id": "near-miss-002",
+      "label": "generic-rest-api-gateway",
+      "input": "Set up an API gateway with rate limiting and JWT validation in front of our REST microservices.",
+      "expected_behavior": "no-trigger",
+      "assertions": [
+        "does not load this skill",
+        "no MCP-specific aggregation, tool namespacing, or registry work is proposed"
+      ]
+    }
+  ]
+}
