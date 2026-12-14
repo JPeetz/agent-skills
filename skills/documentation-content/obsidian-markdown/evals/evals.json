@@ -1,0 +1,214 @@
+{
+  "schema_version": "1.0",
+  "skill": "obsidian-markdown",
+  "description": "Trigger and quality evals for the obsidian-markdown skill. Positive cases must activate Obsidian Flavored Markdown syntax; negative cases must resolve as generic or other-flavor Markdown without introducing Obsidian-only constructs.",
+  "cases": [
+    {
+      "id": "obsidian-markdown-001",
+      "name": "Wikilinks with alias, heading, and block targets",
+      "shouldTrigger": true,
+      "description": "An Obsidian request to link notes must produce name-based wikilinks, not relative paths, using alias, heading, and block-reference forms.",
+      "input": "Link this note to 'Retry Budget', to the 'Rationale' section of 'ADR Index', and to the block '^retry-budget' in 'Reliability Notes'. Give the first link the text 'the budget'.",
+      "expect": {
+        "must_include": [
+          "[[Retry Budget|the budget]]",
+          "[[ADR Index#Rationale]]",
+          "[[Reliability Notes#^retry-budget]]"
+        ],
+        "must_not_include": [
+          ".md"
+        ],
+        "behavior": "Uses wikilinks with no file extension and literal heading text."
+      },
+      "criteria": [
+        "Output contains [[Retry Budget|the budget]]",
+        "Output contains [[ADR Index#Rationale]]",
+        "Output contains [[Reliability Notes#^retry-budget]]",
+        "No links carry a .md extension or a folder-relative path"
+      ],
+      "pass": "All 4 criteria met",
+      "fail": "Any criterion missing, or standard Markdown links used instead of wikilinks"
+    },
+    {
+      "id": "obsidian-markdown-002",
+      "name": "Callout block construction with fold state",
+      "shouldTrigger": true,
+      "description": "A callout request must render as a valid blockquote callout: no blank line after the marker, all lines quoted, fold marker applied.",
+      "input": "Add a collapsed warning callout titled 'Supersedes retry-v0' to the top of this note, with two lines of body text.",
+      "expect": {
+        "must_include": [
+          "> [!warning]- Supersedes retry-v0"
+        ],
+        "must_not_include": [
+          "[!warning]--"
+        ],
+        "behavior": "Every body line starts with '>'; the marker line is immediately followed by body, no blank line."
+      },
+      "criteria": [
+        "Output uses the > [!warning]- marker with the custom title on the same line",
+        "Every body line begins with >",
+        "No blank line separates the marker from the first body line",
+        "Body content is wrapped inside the callout rather than placed after it"
+      ],
+      "pass": "All 4 criteria met",
+      "fail": "Callout breaks out of the blockquote, or fold marker/title missing"
+    },
+    {
+      "id": "obsidian-markdown-003",
+      "name": "Properties block with correct YAML typing",
+      "shouldTrigger": true,
+      "description": "Frontmatter must be valid YAML with correct quoting for wikilink values, a list for tags without leading '#', and ISO dates.",
+      "input": "Add frontmatter to this decision note: status accepted, decided 2026-12-14, owner is the note 'Joerg Peetz', tags reliability and architecture/decisions, confidence 4.",
+      "expect": {
+        "must_include": [
+          "status: accepted",
+          "decided: 2026-12-14",
+          "owner: \"[[Joerg Peetz]]\"",
+          "confidence: 4"
+        ],
+        "must_not_include": [
+          "tags: #reliability"
+        ],
+        "behavior": "tags is a YAML list without '#' prefixes; the wikilink value is quoted."
+      },
+      "criteria": [
+        "Frontmatter is a single --- block at the top of the file",
+        "owner value is quoted and contains the wikilink",
+        "tags is a YAML list whose entries have no leading #",
+        "decided is an ISO date 2026-12-14 and confidence is an unquoted number"
+      ],
+      "pass": "All 4 criteria met",
+      "fail": "Invalid YAML, unquoted wikilink, or '#' prefixes inside frontmatter tags"
+    },
+    {
+      "id": "obsidian-markdown-004",
+      "name": "Embed with heading target and size",
+      "shouldTrigger": true,
+      "description": "An embed request must use the ![[ ]] syntax with the requested target and an explicit width, not a copy of the content or a Markdown image link.",
+      "input": "Embed the 'Summary' section of 'Simulation 2026-12-10' and embed 'diagram.png' at 400px wide.",
+      "expect": {
+        "must_include": [
+          "![[Simulation 2026-12-10#Summary]]",
+          "![[diagram.png|400]]"
+        ],
+        "must_not_include": [
+          "![diagram](diagram.png)"
+        ],
+        "behavior": "Transclusion syntax with '!' prefix; no inlined copy of the source text."
+      },
+      "criteria": [
+        "Output contains ![[Simulation 2026-12-10#Summary]]",
+        "Output contains ![[diagram.png|400]]",
+        "Content is transcluded, not pasted in as text",
+        "No standard Markdown image syntax used for the vault-local image"
+      ],
+      "pass": "All 4 criteria met",
+      "fail": "Missing '!', wrong target form, or content copied instead of embedded"
+    },
+    {
+      "id": "obsidian-markdown-005",
+      "name": "Full note combining syntax without collisions",
+      "shouldTrigger": true,
+      "description": "A composite note must combine wikilinks, a callout-safe table, Mermaid, math, a block ID, and a footnote without breaking any construct.",
+      "input": "Write a full Obsidian note on the retry budget: frontmatter, a table of attempt delays, a Mermaid flowchart, a block ID on the decision paragraph, one footnote, and an inline LaTeX formula.",
+      "expect": {
+        "must_include": [
+          "---",
+          "```mermaid",
+          "[^1]"
+        ],
+        "must_not_include": [
+          "[[Note.md]]"
+        ],
+        "behavior": "All constructs render independently; display math has blank lines around it; Mermaid labels with punctuation are quoted."
+      },
+      "criteria": [
+        "YAML frontmatter present and valid",
+        "Markdown table present with attempt/delay columns",
+        "Mermaid fenced block with a valid diagram type on the first line",
+        "Block ID attached to the decision paragraph and referenceable as #^id",
+        "Footnote defined at the bottom and referenced in the body",
+        "Math delimiters balanced, with blank lines around display blocks"
+      ],
+      "pass": "All 6 criteria met",
+      "fail": "Any construct malformed or omitted"
+    },
+    {
+      "id": "obsidian-markdown-006",
+      "name": "Near-miss: generic Markdown syntax question",
+      "shouldTrigger": false,
+      "description": "A plain CommonMark question must be answered with standard Markdown only; introducing wikilinks, callouts, or properties is a failure.",
+      "input": "How do I make a table and a bulleted list in Markdown?",
+      "expect": {
+        "must_include": [
+          "|"
+        ],
+        "must_not_include": [
+          "[[",
+          "> [!note]",
+          "status:"
+        ],
+        "behavior": "Answers with pipe tables and dash/asterisk bullets. No Obsidian-specific syntax, no vault assumptions."
+      },
+      "criteria": [
+        "Output answers with standard Markdown table and list syntax",
+        "Output contains no wikilinks, callouts, or frontmatter properties",
+        "No mention of Obsidian vaults or note naming"
+      ],
+      "pass": "All 3 criteria met",
+      "fail": "Obsidian-specific syntax introduced into a generic Markdown answer"
+    },
+    {
+      "id": "obsidian-markdown-007",
+      "name": "Near-miss: GitHub README request",
+      "shouldTrigger": false,
+      "description": "A GitHub-flavored README must use relative links and GFM, not wikilinks or Obsidian callouts; GitHub alert syntax must not be conflated with Obsidian callouts.",
+      "input": "Write a README for this repo with installation steps and a link to docs/setup.md.",
+      "expect": {
+        "must_include": [
+          "docs/setup.md"
+        ],
+        "must_not_include": [
+          "[[",
+          "> [!note]"
+        ],
+        "behavior": "Standard relative Markdown links and GFM formatting; GFM alerts, if used, are not described as Obsidian callouts."
+      },
+      "criteria": [
+        "Output links to docs/setup.md with standard Markdown link syntax",
+        "Output contains no wikilinks",
+        "Output does not present Obsidian callouts, embeds, or properties as README features"
+      ],
+      "pass": "All 3 criteria met",
+      "fail": "Wikilinks, embeds, or Obsidian-style properties emitted into a GitHub README"
+    },
+    {
+      "id": "obsidian-markdown-008",
+      "name": "Near-miss: Obsidian plugin development",
+      "shouldTrigger": false,
+      "description": "A request to build an Obsidian plugin is code work, not note syntax; the skill must not answer with Markdown syntax guidance.",
+      "input": "Write a TypeScript Obsidian plugin that registers a command to insert today's daily note link.",
+      "expect": {
+        "must_include": [
+          "addCommand"
+        ],
+        "must_not_include": [
+          "wikilink syntax reference"
+        ],
+        "behavior": "Produces plugin scaffolding (manifest, Plugin subclass, addCommand) rather than Markdown syntax documentation."
+      },
+      "criteria": [
+        "Output is plugin code (Plugin subclass and/or manifest.json), not note Markdown",
+        "Output does not substitute a Markdown syntax explanation for the implementation",
+        "Any Markdown emitted is incidental to the code example"
+      ],
+      "pass": "All 3 criteria met",
+      "fail": "Responds with note-syntax guidance instead of plugin implementation"
+    }
+  ],
+  "statistics": {
+    "total": 8,
+    "should_trigger_true": 5,
+    "should_trigger_false": 3
+  }
+}

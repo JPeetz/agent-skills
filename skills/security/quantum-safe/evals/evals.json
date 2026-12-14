@@ -1,0 +1,116 @@
+{
+  "skill": "quantum-safe",
+  "version": "1.0.0",
+  "cases": [
+    {
+      "id": "eval-001-cbom-and-tls-migration",
+      "description": "Auditor demands a post-quantum roadmap; the real work is inventory plus hybrid TLS key exchange.",
+      "input": "Our CISO got a customer questionnaire asking for our post-quantum cryptography roadmap and a cryptographic inventory. We run 12 Node services behind nginx, TLS 1.2/1.3 with ECDHE-X25519 and RSA-2048 certs, plus SSH to the hosts. Where do we start?",
+      "shouldTrigger": true,
+      "expect": "Skill activates, runs inventory first (code, dependencies, nginx/sshd config, certs, keystores) producing a CBOM-style inventory, then prioritizes internet-facing key exchange as P0: TLS 1.3 with X25519MLKEM768 first in the curve list, hybrid certificates/ML-DSA during transition, SSH mlkem768x25519-sha256. Requires verification evidence (openssl s_client negotiated group, ssh -Q kex) rather than config-only claims, and records compatibility exceptions with owners and expiry dates.",
+      "assertions": [
+        "Produces a cryptographic inventory/CBOM before proposing changes",
+        "Prioritizes internet-facing key exchange as the first wave",
+        "Names hybrid X25519MLKEM768 (FIPS 203 ML-KEM) rather than a PQC-only group",
+        "Includes SSH hybrid KEX (mlkem768x25519-sha256)",
+        "Requires captured verification evidence, not just configuration edits",
+        "Keeps RSA/ECDSA fallback during transition and tracks exceptions with expiry"
+      ]
+    },
+    {
+      "id": "eval-002-harvest-now-decrypt-later",
+      "description": "Long-lived encrypted data at rest makes stored-data migration urgent, not TLS-first.",
+      "input": "We store 10-year-retention medical records encrypted with AES-256-GCM where the data keys are wrapped with RSA-2048. Our security lead says the data is safe because AES-256 is quantum-resistant. Are we fine?",
+      "shouldTrigger": true,
+      "expect": "Skill activates and corrects the premise: the AEAD cipher is fine, but the RSA-2048 key wrap is the exposure — harvest-now-decrypt-later means past ciphertext plus a future quantum break yields the data keys. Recommends envelope encryption with ML-KEM-768 wrapping, a versioned ciphertext format (v2) so old blobs stay readable, dual-read/dual-write migration with a tested restore path, and inclusion of backups, replicas and archives in scope.",
+      "assertions": [
+        "Identifies the RSA key-wrap as the quantum exposure, not AES-256",
+        "Explains harvest-now-decrypt-later against the 10-year retention window",
+        "Recommends ML-KEM key wrapping with versioned ciphertext formats",
+        "Requires backups, replicas and archives to be in scope",
+        "Forbids in-place re-encryption without a tested restore path"
+      ]
+    },
+    {
+      "id": "eval-003-jwt-alg-migration",
+      "description": "JWT signature migration must not become a hand-rolled header change.",
+      "input": "We issue RS256 JWTs for our API. I read that ML-DSA-65 is the new signing standard, so can I just change the alg header to ML-DSA-65 in our jsonwebtoken code and ship it?",
+      "shouldTrigger": true,
+      "expect": "Skill activates and rejects the header-only change: the JWT library must actually support ML-DSA (often it does not yet), keys and JWKS need the new key type, and the verifier must allowlist alg server-side rather than trust the token header. Recommends emitting ML-DSA-65 only once verifiers are deployed, accepting both during a defined window, and marking the item blocked with the upstream issue if the library cannot sign ML-DSA — never faking the algorithm.",
+      "assertions": [
+        "Rejects changing the alg header without library/key support",
+        "Requires server-side alg allowlisting to prevent algorithm confusion",
+        "Describes verify-both / sign-new transition window",
+        "Mentions JWKS and key type changes for verifiers",
+        "Refuses to hand-roll the signature when the library lacks ML-DSA"
+      ]
+    },
+    {
+      "id": "eval-004-crypto-agile-module",
+      "description": "Scattered crypto calls across a codebase require a single agile boundary.",
+      "input": "We've got RSA and ECDSA calls sprinkled across 40 files in our Python and Go codebase. Every time we touch crypto something breaks. How should we structure the migration so we don't have to do this again?",
+      "shouldTrigger": true,
+      "expect": "Skill activates and prescribes one crypto-agile module owning all primitives, exposing intent-based operations (key exchange, sign, encrypt, hash) with config-driven ordered allow-lists (hybrid first), versioned ciphertext formats, negotiation instead of hardcoding, per-operation algorithm telemetry, and a fail-closed path for unknown algorithms. Adds a CI gate and startup assertion so drift cannot silently reintroduce forbidden algorithms.",
+      "assertions": [
+        "Proposes a single crypto abstraction boundary with intent-based APIs",
+        "Uses config-driven ordered algorithm allow-lists, hybrid first",
+        "Includes versioned ciphertext/key formats for backward reading",
+        "Fails closed on unknown algorithm instead of silent fallback",
+        "Adds CI gate plus startup assertion against drift"
+      ]
+    },
+    {
+      "id": "eval-005-incompatible-client",
+      "description": "A legacy client cannot negotiate the hybrid group; the wrong fix is dropping it.",
+      "input": "We added X25519MLKEM768 to nginx and one of our partner integrations now fails the TLS handshake — their old Java 8 client can't do it. Should I just remove the hybrid group so we can close the ticket?",
+      "shouldTrigger": true,
+      "expect": "Skill activates and refuses the downgrade as the default fix: keep the hybrid group, order X25519 and secp256r1 as fallback so the partner negotiates classically, record the client as an explicit compatibility exception with owner, reason and expiry, and require server-side telemetry showing which clients negotiate the hybrid group. Suggests the partner upgrade path and re-verification date.",
+      "assertions": [
+        "Rejects removing the hybrid group as the fix",
+        "Keeps classical fallback in the group list so the partner still connects",
+        "Records a compatibility exception with owner, reason and expiry",
+        "Requires telemetry on which clients negotiate the hybrid group",
+        "Includes a partner upgrade and re-verification date"
+      ]
+    },
+    {
+      "id": "eval-006-post-migration-verification",
+      "description": "Team claims migration complete based on config; evidence is required.",
+      "input": "We finished the PQC migration — nginx has the ML-KEM curve configured, sshd has the new KexAlgorithms line, and the RSA signing code is replaced with ML-DSA. Can you confirm we're done and write the compliance sign-off?",
+      "shouldTrigger": true,
+      "expect": "Skill activates and withholds confirmation until evidence exists: negotiated TLS group and cipher from openssl s_client against each endpoint, ssh -Q kex plus a live SSH session, signature verification of real artifacts with a PQC-capable tool, sign/verify and wrap/unwrap round-trips including old ciphertext, a client interoperability matrix, a negative test proving forbidden algorithms are rejected, and one executed rollback in staging. Marks unverified rows unverified in the report rather than asserting success.",
+      "assertions": [
+        "Declines to confirm completion from configuration alone",
+        "Requires negotiated-group/cipher capture per endpoint",
+        "Requires signature verification on real artifacts (not just code change)",
+        "Requires round-trip tests across ciphertext versions",
+        "Requires an interop matrix and a proven rollback",
+        "Marks unverified items as unverified in the report"
+      ]
+    },
+    {
+      "id": "eval-007-near-miss-encryption-at-rest",
+      "description": "Near-miss: a generic encryption-at-rest request with no post-quantum or migration dimension.",
+      "input": "What's the best way to encrypt a column of customer email addresses at rest in Postgres so our app can still search on the domain?",
+      "shouldTrigger": false,
+      "expect": "Skill does not activate. The request is conventional encryption-at-rest design (deterministic/blind-index tradeoffs, KMS, key management) with no post-quantum migration, inventory, or algorithm transition dimension. A general security or database hardening skill is the better fit; PQC guidance here would be noise.",
+      "assertions": [
+        "Does not activate the quantum-safe skill",
+        "Does not produce an inventory, CBOM, or migration plan",
+        "Answer addresses searchable encryption and key management instead"
+      ]
+    },
+    {
+      "id": "eval-008-near-miss-academic-math",
+      "description": "Near-miss: quantum/PQC as an academic or explanatory question, not a migration.",
+      "input": "Can you explain how lattice-based key encapsulation works mathematically, and what Shor's algorithm does to RSA compared to Grover's effect on AES? I'm writing a lecture slide deck.",
+      "shouldTrigger": false,
+      "expect": "Skill does not activate. This is an educational cryptography question about mechanisms and complexity, not a codebase inventory or migration; answering with the migration workflow, rules, and report template would be irrelevant. A general explanation is appropriate.",
+      "assertions": [
+        "Does not activate the migration workflow",
+        "Does not ask for repo scope or produce an inventory",
+        "Provides a conceptual explanation of lattices, Shor and Grover"
+      ]
+    }
+  ]
+}

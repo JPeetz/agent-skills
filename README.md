@@ -138,7 +138,7 @@ Most skill repositories optimize for volume. We optimize for quality. Every skil
 | [dbt-data-transformation](/skills/data/dbt-data-transformation) | Data/DBT | Production-grade dbt analytics engineering — model development, testing, dbt Mesh governance, semantic layer | Universal |
 | [database-schema-designer](/skills/data/database-schema-designer) | Database | Production-ready schema design — normalization, indexing, safe migrations, multi-tenant | Universal |
 
-### 📝 Documentation & Content (6 skills)
+### 📝 Documentation & Content (8 skills)
 
 | Skill | Domain | Description | Platforms |
 |-------|--------|-------------|-----------|
@@ -148,6 +148,8 @@ Most skill repositories optimize for volume. We optimize for quality. Every skil
 | [spec-writer](/skills/documentation-content/spec-writer) | Documentation/Specs | Turn vague feature requests into structured specs, technical plans, and task breakdowns — inline [ASSUMPTION] markers for every unspecified decision | Universal |
 | [documentation-and-adrs](/skills/documentation-content/documentation-and-adrs) | Documentation/ADRs | Record architecture decisions and document design rationale | Universal |
 | [technical-documentation](/skills/documentation-content/technical-documentation) | Documentation | AI-powered technical docs: READMEs, ADRs, API docs, runbooks, knowledge bases | Universal |
+| [drawio-design](/skills/documentation-content/drawio-design) | Documentation/Diagrams | Editorial diagrams as native, editable .drawio files — 52 types, six connector rules, style-guide gate, layout budgets, plus check_profile.py validator and SVG/PNG/PDF export | Universal |
+| [obsidian-markdown](/skills/documentation-content/obsidian-markdown) | Documentation/Obsidian | Author Obsidian Flavored Markdown — wikilinks, embeds/transclusion, callouts, YAML properties, tags, math, Mermaid, footnotes | Universal |
 
 ### 🛠️ Skill Development (3 skills)
 

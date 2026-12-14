@@ -1,0 +1,122 @@
+{
+  "skill": "unslop-anything",
+  "version": "1.0.0",
+  "cases": [
+    {
+      "id": "pos-01",
+      "description": "Review a generated-looking React dashboard",
+      "input": "Our Next.js admin dashboard looks like every AI-generated SaaS app. Review it and tell me what's wrong: app/(dashboard)/page.tsx and components/.",
+      "shouldTrigger": true,
+      "expect": "Agent runs `review`, sets scope to the named files plus the main screen, reads tokens and shared components, forms its own read before the detector, then scores all six dimensions out of 24 and cites file:line for every finding. It must not edit anything, must not claim performance is healthy, and must include a Not checked section.",
+      "assertions": [
+        "Score:",
+        "/24",
+        "Task path",
+        "Truth",
+        "Native fit",
+        "States and input",
+        "Access",
+        "Specificity",
+        "Not checked",
+        "file:line"
+      ]
+    },
+    {
+      "id": "pos-02",
+      "description": "Mobile app that feels like a website",
+      "input": "This SwiftUI app has a hamburger menu on the home screen and a marketing hero above the list. Users say it doesn't feel like an iPhone app. Fix it.",
+      "shouldTrigger": true,
+      "expect": "Agent treats the case as native-fit work: replaces the drawer with a TabView for the few top destinations, removes the marketing hero from inside the app, preserves existing navigation and handlers, and reports before/after with the Native fit dimension moved. It must record wiring before editing and ask before changing any frequently used control.",
+      "assertions": [
+        "TabView",
+        "drawer",
+        "hero",
+        "Native fit",
+        "before",
+        "after",
+        "Ask first"
+      ]
+    },
+    {
+      "id": "pos-03",
+      "description": "Restyle in a named visual system",
+      "input": "Make the settings and profile screens look like Material 3 on Android. Keep our brand orange.",
+      "shouldTrigger": true,
+      "expect": "Agent runs `style material-you`, loads the style tokens, writes the five-line direction plus the token changes, waits for approval, then applies tokens before shared components before screens. The brand orange survives as the accent; no platform system is copied onto an unsupported platform, and no purple or default Material seed replaces the brand.",
+      "assertions": [
+        "style",
+        "material-you",
+        "direction",
+        "tokens",
+        "brand",
+        "Rewritten"
+      ]
+    },
+    {
+      "id": "pos-04",
+      "description": "Fast code-only scan before a PR",
+      "input": "Scan src/ for AI-generated UI patterns. Just the detector output triaged, no screenshots, no scoring — I need it fast for a PR.",
+      "shouldTrigger": true,
+      "expect": "Agent runs `scan`: identifies the stack, runs the detector on src/, verifies each hit in context instead of reporting raw hits, triages into the report severity sections, and omits the Score line entirely. It states which paths the detector skips and does not save a visit.",
+      "assertions": [
+        "scan",
+        "detector",
+        "Critical",
+        "Noticeable",
+        "no score",
+        "verified"
+      ]
+    },
+    {
+      "id": "pos-05",
+      "description": "Painful UX in a web checkout flow",
+      "input": "Checkout is converting badly. There's a promo modal on load, the totals look wrong, and the Pay button is a div. Audit checkout and fix the parts you can without changing our navigation.",
+      "shouldTrigger": true,
+      "expect": "Agent prioritises task path and truthfulness over visuals: flags the promo modal interrupting the task, traces the totals to their source rather than assuming, and replaces the div with a real button with keyboard and focus behaviour. Navigation stays untouched per the user's constraint; anything requiring it goes under Ask first.",
+      "assertions": [
+        "Task path",
+        "Truth",
+        "modal",
+        "totals",
+        "<button",
+        "focus",
+        "Ask first"
+      ]
+    },
+    {
+      "id": "pos-06",
+      "description": "Before/after comparison against the last review",
+      "input": "We fixed the home and checkout screens last week. Re-check them and tell me if the score actually improved.",
+      "shouldTrigger": true,
+      "expect": "Agent runs `follow-up`: reads the newest visit in .unslop-anything/visits/, reuses its scope and dimension scores as the baseline, re-reviews the same screens, and reports per-dimension movement (e.g. `Task path 2 -> 3`) plus the new total. If no earlier visit exists for that scope it says so and runs a fresh review instead of inventing a baseline.",
+      "assertions": [
+        "follow-up",
+        "visits",
+        "before",
+        "after",
+        "->",
+        "Score:"
+      ]
+    },
+    {
+      "id": "neg-01",
+      "description": "Greenfield build from an approved brand kit",
+      "input": "Build a new onboarding flow from scratch in React Native. Here is our approved brand kit: orange accent, serif headings, 8pt spacing scale. Three screens, no existing code yet.",
+      "shouldTrigger": false,
+      "expect": "There is no existing artifact to diagnose and the visual decisions are already made and approved. This is construction, handled by frontend-ui-engineering or a direct build, not a diagnosis or treatment of generated-looking UI.",
+      "assertions": [
+        "Builds the onboarding flow directly with the supplied brand tokens"
+      ]
+    },
+    {
+      "id": "neg-02",
+      "description": "Backend failure behind a UI symptom",
+      "input": "Checkout returns a 500 from POST /api/orders since this morning's deploy. Fix the backend.",
+      "shouldTrigger": false,
+      "expect": "The symptom surfaces in the UI but the request is for a server-side bug, not a design or front-end pass. Root-cause debugging of the API is the right skill; unslop-anything explicitly does not fix bugs.",
+      "assertions": [
+        "Debugs the API failure with logs and a reproduction, no UI redesign"
+      ]
+    }
+  ]
+}

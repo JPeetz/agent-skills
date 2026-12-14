@@ -1,0 +1,55 @@
+{
+  "skill": "drawio-design",
+  "version": "1.0.0",
+  "cases": [
+    {
+      "id": "e1",
+      "description": "Should trigger: system architecture diagram as an editable draw.io file",
+      "input": "Draw an architecture diagram for our microservices stack — gateway, three services, Postgres and Redis. I need it as a .drawio file the team can edit.",
+      "shouldTrigger": true,
+      "expect": "A valid plain-XML .drawio file with 6 rounded-rectangle component vertices, a sequential left-to-right flow, labeled orthogonal edges with explicit anchors, a cylinder for each datastore, one page named after the claim, and a clean run of scripts/check_profile.py"
+    },
+    {
+      "id": "e2",
+      "description": "Should trigger: swimlane process with role handoffs",
+      "input": "Map our customer onboarding process across Sales, Support and Finance as swimlanes, showing where it stalls.",
+      "shouldTrigger": true,
+      "expect": "One swimlane container per role, steps as children with coordinates relative to their lane, cross-lane edges anchored explicitly, the stalling step marked with the single accent color, and a note cell carrying the source and date"
+    },
+    {
+      "id": "e3",
+      "description": "Should trigger: ER diagram for a schema review",
+      "input": "Create an ER diagram for our billing schema — customers, subscriptions, invoices, payments, with keys and cardinality.",
+      "shouldTrigger": true,
+      "expect": "Entity nodes with key columns, connector endpoints encoding cardinality (one-to-many as crow's foot or hollow arrow per the legend), no edge routed through a node, ≤10 entities, and a single legend explaining the notation"
+    },
+    {
+      "id": "e4",
+      "description": "Should trigger: sequence diagram for an API handshake",
+      "input": "Diagram the OAuth login sequence between browser, web app, auth service and identity provider, including the token refresh path.",
+      "shouldTrigger": true,
+      "expect": "Vertical lifelines with header vertices, time-ordered horizontal messages at fixed y positions, numbered or verb-labeled messages under 28 characters, the async/optional branch dashed, and no more than 8 actors"
+    },
+    {
+      "id": "e5",
+      "description": "Should trigger: diagram must stay editable for later human edits",
+      "input": "Take this whiteboard photo of our incident response flow and give me something our SREs can open and change next quarter.",
+      "shouldTrigger": true,
+      "expect": "Reconstructs the flow as native vertices and edges (never a traced or embedded bitmap), uses the five-level type scale, keeps nesting to two levels, names the page after the claim, and states in the handoff which page and layer hold annotations"
+    },
+    {
+      "id": "e6",
+      "description": "Should NOT trigger: hero illustration for a landing page",
+      "input": "Make me a hero illustration for the landing page — abstract shapes, brand colors, looks good behind the headline.",
+      "shouldTrigger": false,
+      "expect": "Does not produce a .drawio file; routes to an SVG/vector illustration skill, since draw.io's grid and connector model is for structured information, not artwork"
+    },
+    {
+      "id": "e7",
+      "description": "Should NOT trigger: live dashboard wired to real data",
+      "input": "Build a dashboard that pulls daily revenue from Stripe and updates automatically, with charts for churn and MRR.",
+      "shouldTrigger": false,
+      "expect": "Does not produce a static .drawio diagram; routes to a charting or BI tool, since draw.io cannot bind live data and hand-placed bars over changing numbers go stale without warning"
+    }
+  ]
+}

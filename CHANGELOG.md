@@ -4,6 +4,32 @@ All notable changes to the agent-skills repository. Maintained by Skill Foundry 
 
 ---
 
+## v1.10.0 — 2026-12-14
+
+### 🚀 Skills Added (Skill Foundry)
+
+- **drawio-design** (v1.0.0, documentation-content) — Editorial diagram authoring as native, editable draw.io files across 52 diagram types (architecture, flowchart, sequence, ER, swimlane, timeline, Gantt, Sankey, quadrant, data charts). Ships `scripts/check_profile.py` for profile validation (structure, contrast, fonts, layout checks). Style-guide gate, 6 connector rules, layout budgets, anti-patterns. Imports draw.io/Mermaid/Excalidraw/PlantUML; exports PNG/SVG/PDF via draw.io CLI. Ported from diagram-design 2.6 (Cathryn Lavery, MIT) and MitchStares/drawio-design. 427-line SKILL.md, 7 eval cases.
+- **quantum-safe** (v1.0.0, security) — Post-quantum cryptography migration: inventories RSA/ECDSA/ECDH/X25519/Ed25519/DH/DSA across code, deps, TLS/SSH config, JWTs and stored data; migrates key exchange to hybrid ML-KEM (FIPS 203), signatures to ML-DSA/SLH-DSA (FIPS 204/205). Ships `scripts/pqc_scan.py` (stdlib-only inventory scanner with CI gate). 7 non-negotiable rules, 10-step workflow, new-project defaults. Reflects December 2026 standards (NSA advisory PP-26-4956, RFC 10024 hybrids). Ported from DrCintas/quantum-safe. 388-line SKILL.md, 8 eval cases.
+- **unslop-anything** (v1.0.0, frontend) — Detects and fixes AI-generated/template-looking UI/UX across mobile (SwiftUI, UIKit, Compose, RN, Expo, Flutter) and web (React, Next, Vue, Svelte, Astro, Tailwind). Ships `scripts/detect-slop.sh` (45 grep-rule scanner with --json/--platform/--list-rules). 6 commands (review/treat/style/scan/chart/summary), 24-point scoring rubric, severity/high-on-sight catalog. Adapted from erkamyaman/unslop-anything. 530-line SKILL.md, 8 eval cases. *(Body length advisory: 530 lines — recommendation <500. Acceptable for comprehensive coverage of framework-specific patterns and scoring rubric.)*
+- **obsidian-markdown** (v1.0.0, documentation-content) — Obsidian Flavored Markdown authoring with wikilinks, embeds, callouts (13 types), properties/frontmatter, tags, colored highlights, LaTeX math, Mermaid diagrams, footnotes. Ships reference docs (properties.md, callouts.md, embeds.md). Ported from obsidianmd/obsidian-skills. 407-line SKILL.md, 8 eval cases.
+
+### 🔒 Security Verdict
+
+| Skill | Verdict | Score | Notes |
+|-------|---------|-------|-------|
+| drawio-design | ✅ SAFE | 100/100 | 0 issues. |
+| quantum-safe | ✅ SAFE | 97/100 | 1 medium FP (`crontab` string in inventory wordlist, not actual cron modification). |
+| unslop-anything | ✅ SAFE | 100/100 | 0 issues. |
+| obsidian-markdown | ✅ SAFE | 100/100 | 0 issues. |
+
+### 📊 Catalog Update
+- **documentation-content:** 6 → 8 skills (+drawio-design, +obsidian-markdown)
+- **frontend:** 6 → 7 skills (+unslop-anything)
+- **security:** 9 → 10 skills (+quantum-safe)
+- **Total:** 112 → **116 skills** across 16 categories
+
+---
+
 ## v1.9.1 — 2026-11-17
 
 ### 🚀 Skills Added (Joerg Peetz)
