@@ -4,6 +4,19 @@ All notable changes to the agent-skills repository. Maintained by Skill Foundry 
 
 ---
 
+## v1.10.1 — 2026-12-15
+
+### 🚀 Skills Added (Pull Request #15)
+
+- **building-ai-agents** (v0.1.0, ai-agent-engineering) — The from-scratch build spine: a 10-stage pipeline (role/goal → structured I/O → behavior/protocol → reasoning/tools → multi-agent → memory/RAG → voice/vision → output delivery → UI → evaluation) that takes an agent from a one-line idea to a shipped, evaluated product. Each stage pairs a produced artifact with a gate that must pass before the next. Ships `scripts/agent_spec_lint.py` (stdlib spec linter: reads an agent spec in Markdown/YAML/JSON, reports missing build stages, exits non-zero on a missing core stage — proven pass/fail fixtures), five fill-in-the-blank prompt skeletons for common archetypes (assistant, researcher, code/tool agent, domain expert, multi-agent orchestrator) in `references/prompt-templates.md`, a technique-selection table (which option earns its cost: reasoning, memory, topology, prompting, interop, output, interface), source transcription in `references/how-to-build-ai-agents-from-scratch.md`, and an explicit scope boundary deferring topology/audit depth to `ai-agent-architecture`. 217-line SKILL.md, 6 eval cases (5 positive, 1 negative routing).
+
+### 📊 Catalog Update
+- **ai-agent-engineering:** 7 → **8 skills** (+building-ai-agents)
+- **Total:** 127 → **128 skills** across 16 categories
+- *Reconciliation note: the preceding v1.10.0 entry recorded 112→116; the on-disk total at that point was already 127 — earlier batches (Nov 30 +5, Dec 7 +8, plus PRs #9/#10) landed skills that were not reflected in the changelog totals. The count is now reconciled to `git ls-files skills/*/SKILL.md` = 128.*
+
+---
+
 ## v1.10.0 — 2026-12-14
 
 ### 🚀 Skills Added (Skill Foundry)

@@ -224,15 +224,18 @@ Most skill repositories optimize for volume. We optimize for quality. Every skil
 | [debugging-and-error-recovery](/skills/code-quality/debugging-and-error-recovery) | Code Quality | Systematic debugging — failing tests, broken builds, regressions | Universal |
 | [code-simplification](/skills/code-quality/code-simplification) | Code Quality | Refactor for clarity without changing behavior | Universal |
 
-### 🤖 AI Agent Engineering (4 skills)
+### 🤖 AI Agent Engineering (8 skills)
 
 | Skill | Domain | Description | Platforms |
 |-------|--------|-------------|-----------|
-| [prompt-engineering-concepts](/skills/ai-agent-engineering/prompt-engineering-concepts) | AI/Prompting | The 20 core prompting techniques as a selection table — zero-shot, few-shot, CoT, role, instruction, output formatting, temperature, chaining, self-consistency, RAG, templates, guardrails, dynamic, ReAct, tree-of-thought, compression, multi-modal, JSON mode, evaluation, optimization — with a time-pressured selection path, 8 named pitfalls, and an output-side verification checklist | Universal |
+| [a2a-protocol](/skills/ai-agent-engineering/a2a-protocol) | AI/Interop | Implement A2A (Agent-to-Agent) protocol communication — agent card authoring, task lifecycle management, SSE streaming, webhook push, multi-agent fan-out, protocol boundary decisions — with a2a_roundtrip_test.py | Universal |
+| [agent-memory-management](/skills/ai-agent-engineering/agent-memory-management) | AI/Memory | Design, implement, and debug AI agent memory systems — long-term/working/episodic/semantic memory, vector stores, context window optimization, state persistence, retrieval strategies, memory consolidation — with memory_architect.py | Universal |
+| [agentic-eval](/skills/ai-agent-engineering/agentic-eval) | AI/Evaluation | LLM and agent evaluation — rubric judges, evaluator-optimizer loops, self-critique, pairwise ranking, calibration, eval harness setup | Universal |
 | [ai-agent-architecture](/skills/ai-agent-engineering/ai-agent-architecture) | AI/Architecture | Design, audit, and document AI agent system architectures — topology patterns, design contracts, audit frameworks, ADR templates, evaluation design | Universal |
 | [building-ai-agents](/skills/ai-agent-engineering/building-ai-agents) | AI/Build | Take an agent from one-line idea to shipped product via a 10-stage build pipeline (role → I/O contract → behavior → tools → memory → UI → eval), with prompt skeletons for five archetypes and a spec linter (agent_spec_lint.py) that flags missing stages | Universal |
-| [agentic-eval](/skills/ai-agent-engineering/agentic-eval) | AI/Evaluation | LLM and agent evaluation — rubric judges, evaluator-optimizer loops, self-critique, pairwise ranking, calibration, eval harness setup | Universal |
-| [agent-memory-management](/skills/ai-agent-engineering/agent-memory-management) | AI/Memory | Design, implement, and debug AI agent memory systems — long-term/working/episodic/semantic memory, vector stores, context window optimization, state persistence, retrieval strategies, memory consolidation — with memory_architect.py | Universal |
+| [context-engineering](/skills/ai-agent-engineering/context-engineering) | AI/Context | Optimize AI agent context usage — attention budgeting, context rot prevention, progressive disclosure, compaction strategy, tool-interface design, pre-ship audit | Universal |
+| [prompt-engineering-concepts](/skills/ai-agent-engineering/prompt-engineering-concepts) | AI/Prompting | The 20 core prompting techniques as a selection table — zero-shot, few-shot, CoT, role, instruction, output formatting, temperature, chaining, self-consistency, RAG, templates, guardrails, dynamic, ReAct, tree-of-thought, compression, multi-modal, JSON mode, evaluation, optimization — with a time-pressured selection path, 8 named pitfalls, and an output-side verification checklist | Universal |
+| [subagent-orchestration-patterns](/skills/ai-agent-engineering/subagent-orchestration-patterns) | AI/Orchestration | Implement supervisor, fan-out, pipeline, and debate topologies with fresh-context subagents — tool scoping, result contracts, cost accounting, failure handoff back to the parent | Universal |
 
 ### 💰 Finance & Operations (2 skills)
 
