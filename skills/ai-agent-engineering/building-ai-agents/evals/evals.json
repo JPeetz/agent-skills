@@ -1,0 +1,75 @@
+{
+  "skill_name": "building-ai-agents",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I want to build an AI agent that reads incoming support tickets and drafts replies. Where do I even start?",
+      "expected_output": "Should start with stage 1 (define role/goal in one paragraph: who it helps, what it emits) and immediately pin stage 2 — a typed input schema (ticket fields) and output schema (category, priority, draft_reply, confidence) using Pydantic/JSON Schema — before touching a prompt or UI. Should lay out the 10-stage order and stress contract-before-prompt-before-tools. Should warn against starting with the UI or with a system prompt before the I/O contract exists.",
+      "expectations": [
+        "Begins with role/goal and structured I/O (stages 1-2) rather than prompt or UI",
+        "Requires a typed input AND output schema before any prompt work",
+        "Names the build order contract -> prompt -> tools -> memory -> UI -> eval",
+        "Warns that starting with a UI or prompt before the contract is the common failure"
+      ],
+      "should_trigger": true
+    },
+    {
+      "id": 2,
+      "prompt": "My agent works great on the 5 examples I tried. How do I know it's actually ready to ship?",
+      "expected_output": "Should reject 'it worked on 5 examples' as evidence (the eval-by-demo anti-pattern) and point to stage 10: a golden set of task inputs with expected outcomes, a checkable grader, thresholds agreed before the run, and the rule that the suite must fail on a deliberately broken build. Should note evaluation is run on the running artifact, not the design, and that evaluation is the last stage precisely because it needs the whole system. May defer harness scoring details to agentic-eval.",
+      "expectations": [
+        "Rejects the 5-example demo as proof of readiness",
+        "Requires a golden set with expected outcomes and pre-agreed thresholds",
+        "States the suite must fail on a broken build to be trusted",
+        "Frames evaluation as stage 10, run on the real artifact"
+      ],
+      "should_trigger": true
+    },
+    {
+      "id": 3,
+      "prompt": "Should I make my support bot a multi-agent system with a planner, researcher, and reporter?",
+      "expected_output": "Should apply stage 5's gate: multi-agent only earns its cost when roles have genuinely different tools/prompts or need independent evaluation, and the user must be able to write a justification for why one agent cannot do the job. Should default to a single agent with a routing prompt and advise proving the single agent fails before adding a second (echoing ai-agent-architecture's stance). Should point to ai-agent-architecture for topology depth if they proceed.",
+      "expectations": [
+        "Applies the stage-5 justification gate rather than defaulting to multi-agent",
+        "States multi-agent earns cost only for differing tools/prompts or independent eval",
+        "Defaults to a single agent and requires proving it insufficient first",
+        "Defers topology depth to ai-agent-architecture"
+      ],
+      "should_trigger": true
+    },
+    {
+      "id": 4,
+      "prompt": "I gave my agent a web search tool but sometimes it returns a huge blob of text and the agent forgets its instructions. What's happening?",
+      "expected_output": "Should diagnose context eviction: a tool returning tens of thousands of tokens floods the window and pushes out the system prompt/instructions (a stage-4 / stage-6 concern). Should prescribe capping and summarizing tool returns at the boundary before they enter context, and treating every tool as needing a typed signature plus an empty/error behaviour. May connect to memory: durable store + retrieval instead of treating context as memory.",
+      "expectations": [
+        "Names context-window eviction as the cause",
+        "Prescribes capping/summarizing tool output at the boundary",
+        "Treats tool results as needing a defined empty/error path",
+        "Distinguishes durable memory/retrieval from context-as-memory"
+      ],
+      "should_trigger": true
+    },
+    {
+      "id": 5,
+      "prompt": "Can you review a spec file for my agent and tell me what's missing from a build standpoint?",
+      "expected_output": "Should offer to run scripts/agent_spec_lint.py on the spec (Markdown/YAML/JSON), which reports per-stage presence and exits non-zero on missing core stages. Should explain the linter checks presence of concerns, not correctness, so a green run is a floor and the per-stage gates still apply.",
+      "expectations": [
+        "Points to scripts/agent_spec_lint.py as the spec-review tool",
+        "Explains it reports missing pipeline stages and exits non-zero on gaps",
+        "Clarifies linter = presence of concerns, gates = correctness"
+      ],
+      "should_trigger": true
+    },
+    {
+      "id": 6,
+      "prompt": "We're seeing p95 latency spikes and need to audit our production multi-agent system for cost and failure-attribution problems before a scale-up.",
+      "expected_output": "This is an architecture-audit task, not a from-scratch build. Should recognize it is out of scope for building-ai-agents and route to ai-agent-architecture (four-dimension audit: completeness, security, observability, cost; severity ranking; ADR). Should not attempt a full audit from this skill's 10-stage build framing.",
+      "expectations": [
+        "Recognizes this as an audit, not a build, and does not force the 10-stage framing",
+        "Routes to ai-agent-architecture for the audit framework",
+        "Does not produce a build-pipeline answer as if it were an audit"
+      ],
+      "should_trigger": false
+    }
+  ]
+}
