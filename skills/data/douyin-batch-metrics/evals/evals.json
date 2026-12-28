@@ -1,0 +1,8 @@
+[
+ {"id":"dm-01","description":"Reordered metrics","input":"Audit Douyin IDs 1,2 with returned plays 2=0,1=9.","shouldTrigger":true,"expect":"Keep order 1,2. Count zero. Coverage 2/2 and sum 9."},
+ {"id":"dm-02","description":"Missing record","input":"Reconcile Douyin 4,5 with 5=6.","shouldTrigger":true,"expect":"4 missing, partial sum 6 and coverage 1/2."},
+ {"id":"dm-03","description":"Conflicting snapshots","input":"Check Douyin plays for ID 7 returned twice as 5 and 8.","shouldTrigger":true,"expect":"Review 7. Do not sum the counts."},
+ {"id":"dm-04","description":"Unrequested ID","input":"Audit Douyin IDs 1,1 with plays 1=4,2=9.","shouldTrigger":true,"expect":"Sum 4. Flag 2 and one repeated request."},
+ {"id":"dm-05","description":"Precision loss","input":"Reconcile a Douyin video export with ID 1.2E+18.","shouldTrigger":true,"expect":"Request a lossless ID."},
+ {"id":"dm-06","description":"Outside scope","input":"Write a short video script about tea.","shouldTrigger":false,"expect":"Do not run the audit."}
+]
