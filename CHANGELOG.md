@@ -12,8 +12,9 @@ All notable changes to the agent-skills repository. Maintained by Skill Foundry 
 
 ### 📊 Catalog Update
 - **ai-agent-engineering:** 7 → **8 skills** (+building-ai-agents)
-- **Total:** 127 → **128 skills** across 16 categories
-- *Reconciliation note: the preceding v1.10.0 entry recorded 112→116; the on-disk total at that point was already 127 — earlier batches (Nov 30 +5, Dec 7 +8, plus PRs #9/#10) landed skills that were not reflected in the changelog totals. The count is now reconciled to `git ls-files skills/*/SKILL.md` = 128.*
+- **Total:** 117 skills across 16 categories
+- *Correction (README catalog reconciliation): the 128 figure above was wrong. The real top-level count is **117** — `git ls-files 'skills/*/SKILL.md'` returns 117 unique skill directories across 16 categories (ai-agent-engineering 8, api-backend 9, business-strategy 6, code-quality 5, compliance-legal 7, data 6, development 11, devops-infrastructure 11, documentation-content 8, finance-ops 5, frontend 7, git-release 5, marketing 6, qa-testing 8, security 10, skill-development 5).*
+- *Reconciliation note: earlier entries in this file (v1.10.0's 112→116, and the 127→128 figure this entry originally carried) double-counted skills that were listed both at the old flat `skills/<name>/` path and under `skills/<category>/<name>/`. Only the nested `skills/<category>/<skill>/SKILL.md` layout exists today. All totals are now reconciled to the on-disk tree; the README catalog was rebuilt in the same pass and lists all 117 skills with per-category header counts that match the filesystem.*
 
 ---
 
