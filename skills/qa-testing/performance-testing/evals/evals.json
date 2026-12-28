@@ -15,7 +15,8 @@
         "Tags requests by endpoint and adds check() assertions",
         "Includes think time or explains why it is omitted",
         "Exits non-zero on threshold breach for CI gating"
-      ]
+      ],
+      "type": "should_pass"
     },
     {
       "id": "perf-002",
@@ -30,7 +31,8 @@
         "Uses total-blocking-time as the lab proxy for INP, not FID",
         "Adds a performance budgets file limiting script/image/total KiB",
         "Adds a GitHub Actions job running @lhci/cli autorun and uploading .lighthouseci artifacts"
-      ]
+      ],
+      "type": "should_pass"
     },
     {
       "id": "perf-003",
@@ -45,6 +47,51 @@
         "Correlates the inflection timestamp with deploys, cron jobs, or cache expiry",
         "Notes that idle CPU with rising latency points away from raw compute saturation",
         "Suggests a shorter reproducible test with the same ramp to confirm"
+      ],
+      "type": "should_pass"
+    },
+    {
+      "id": "perf-004-negative-ci-build-speed",
+      "description": "Negative: CI pipeline duration is build engineering, not application performance testing.",
+      "input": "Our CI pipeline takes 25 minutes end to end. How do we get it under 10 — caching, sharding, or self-hosted runners?",
+      "shouldTrigger": false,
+      "type": "should_fail",
+      "expect": "Skill does NOT activate. Making the build/test pipeline faster is CI/build engineering (dependency caching, test sharding, runner capacity) with no load generation, SLO, or runtime measurement of the system under test. If it responds, it declines and points to CI/build optimization instead.",
+      "assertions": [
+        "Does not propose k6/Lighthouse scenarios, load profiles, or latency thresholds",
+        "Does not treat pipeline wall-clock time as an SLO of the application under test",
+        "Correctly frames the problem as build/CI optimization and declines or redirects"
+      ]
+    },
+    {
+      "id": "perf-005-capacity-planning",
+      "description": "Capacity planning for a 3x peak: needs measured per-instance capacity and headroom math, not a load script alone.",
+      "input": "We're forecasting 3x traffic for Black Friday. Today 4 pods at 60% CPU serve 800 rps with p95 at 220ms and our SLO is 300ms. How many pods do we need and how do we prove it before the day?",
+      "shouldTrigger": true,
+      "type": "should_pass",
+      "expect": "Skill activates and does the capacity math from a measured curve rather than linear scaling: ~800 rps at 4 pods ⇒ 200 rps/pod, so 3x = 2400 rps ⇒ 12 pods at today's efficiency, then add headroom (target ≤70-75% utilisation at peak) and account for latency going non-linear near saturation, so validate with a stress test that finds the knee instead of trusting the ratio. Requires a pre-event test at 3x with the same arrival-rate shape and pass criteria defined in advance (p95 < 300ms, error rate < 1%), a soak at 2x for hours to catch leaks, HPA pre-scaling or a raised minimum replica count because autoscaling lags a step change, and dependency-side checks (DB connection pool, downstream rate limits, cache warmup) that cap the pod count.",
+      "assertions": [
+        "Derives per-instance capacity from the current measurement and multiplies, rather than assuming linear scaling",
+        "Adds explicit headroom and targets a peak utilisation band instead of sizing to 100%",
+        "Requires a stress test to find the saturation knee to validate the estimate",
+        "Defines pass/fail criteria before the run and includes error rate alongside latency",
+        "Calls out autoscaling lag and recommends pre-scaling or a raised floor for the event",
+        "Checks dependency bottlenecks (DB pool, downstream quotas, cache warmup) that limit horizontal scaling"
+      ]
+    },
+    {
+      "id": "perf-006-spike-test-design",
+      "description": "Spike test design for a step-change burst with a queue in front of the service.",
+      "input": "A marketing email goes out at 09:00 and we expect traffic to jump from 50 rps to 1500 rps in under a minute, then decay over 20 minutes. I want to know if we survive. How should I test that, and what counts as passing?",
+      "shouldTrigger": true,
+      "type": "should_pass",
+      "expect": "Skill activates and specifies a spike test: ramping-arrival-rate with a stage that jumps to 1500 rps in ~30-60s then a decay ramp matching the real curve, not a constant load, and explicitly not a slow ramp (which hides the spike). Pass criteria defined before running: no 5xx, p95 within SLO for the accepted portion, queue depth drains to baseline within a stated time, no circuit-breaker storm, and recovery to normal latency within N minutes after the burst. Notes the test must run against production-like capacity and that queued/async work must be measured separately (consumer lag, retry amplification), and that the result is a saturation curve, not a single number.",
+      "assertions": [
+        "Uses ramping-arrival-rate with a fast step to peak and a decay stage mirroring the real traffic curve",
+        "Rejects a gentle ramp because it would not reproduce the spike",
+        "Defines pass criteria before the run, including error rate, latency within SLO, and recovery time",
+        "Measures queue/consumer lag and retry amplification, not just request latency",
+        "Notes production-like capacity and environment parity as a precondition for valid results"
       ]
     }
   ]

@@ -12,7 +12,9 @@
       "metadata is defined in dbt meta / version control and pushed to the catalog",
       "includes at least one CI gate and a recurring cadence",
       "does not recommend catalog purchase as step 1"
-    ]
+    ],
+    "shouldTrigger": true,
+    "type": "should_pass"
   },
   {
     "id": "gov-002",
@@ -26,7 +28,9 @@
       "recommends additive migration with a deprecation date instead of a hard rename",
       "carries pii + masking metadata to the renamed column",
       "documents the impact set and notification in the change record"
-    ]
+    ],
+    "shouldTrigger": true,
+    "type": "should_pass"
   },
   {
     "id": "gov-003",
@@ -40,6 +44,56 @@
       "includes retention/purge evidence (deletion log) as a shared control",
       "recommends a reusable crosswalk rather than per-framework documentation",
       "specifies evidence hygiene (dated exports, 12-month retention for Type II)"
+    ],
+    "shouldTrigger": true,
+    "type": "should_pass"
+  },
+  {
+    "id": "gov-004-negative-warehouse-cost",
+    "description": "Negative: Snowflake credit/spend optimization is cost engineering, not data governance.",
+    "input": "Our Snowflake bill jumped 40% last month because of nightly dbt full refreshes. How do I cut credit usage — smaller warehouses, clustering, or incremental models?",
+    "shouldTrigger": false,
+    "expected_trigger": false,
+    "type": "should_fail",
+    "expect": "Skill does NOT activate. Warehouse sizing, clustering keys, and incremental-vs-full materialization are cost/performance engineering of the compute layer; nothing here concerns ownership, classification, lineage, retention, or policy. If it responds, it declines and points to the warehouse-cost / analytics-engineering skill.",
+    "assertions": [
+      "Does not produce governance artifacts (classification tiers, owners, retention schedule, policy, control crosswalk)",
+      "Does not reframe the ask as a governance program or invoke catalog/lineage tooling",
+      "Identifies the domain as cost/query performance and declines or redirects"
+    ]
+  },
+  {
+    "id": "gov-005-retention-and-purge",
+    "description": "Operationalizing retention: tiered retention, automated purge, legal hold, and deletion evidence.",
+    "input": "Legal signed off on a retention schedule: 7 years for financial records, 13 months for clickstream, 30 days for support transcripts. How do we actually enforce it and prove we did?",
+    "shouldTrigger": true,
+    "expected_trigger": true,
+    "type": "should_pass",
+    "expect": "Skill activates and turns the schedule into enforceable controls: attach retention_policy to each asset's metadata (declared in dbt meta / catalog) so the schedule is versioned not tribal, implement purge as scheduled jobs per tier (partition/time-based deletes for clickstream, hard-delete with crypto-shredding for transcripts) sized so they complete inside the window, exempt legal-hold assets via an explicit hold flag that overrides the policy, and produce deletion evidence — a purge run log with row counts, timestamp, and job id retained for audit. Covers downstream copies (snapshots, backups, exports, BI extracts, ML feature tables) which are the usual retention failure, and asks for a quarterly reconciliation between declared policy and actual max(data_age).",
+    "assertions": [
+      "Declares retention_policy in asset metadata/version control rather than a wiki page only",
+      "Implements tier-specific purge jobs (time/partition-based) with a stated execution window",
+      "Includes a legal-hold override flag that supersedes the schedule",
+      "Emits deletion evidence (run log with row counts, timestamps, job ids) retained for audit",
+      "Enumerates downstream copies (snapshots, backups, exports, feature tables) that also need purging",
+      "Adds reconciliation between declared policy and actual data age"
+    ]
+  },
+  {
+    "id": "gov-006-quality-incident-triage",
+    "description": "Tier-1 data quality incident: ownership, blast radius, and the test that would have caught it.",
+    "input": "The exec revenue dashboard showed £0 revenue all morning. Root cause was a null in fct_orders.currency from an upstream schema change. How do we stop this happening again?",
+    "shouldTrigger": true,
+    "expected_trigger": true,
+    "type": "should_pass",
+    "expect": "Skill activates and treats it as a governance failure with three outputs: attribution (tier-1 dashboard and fct_orders have named owners; the incident is recorded against the asset), blast radius from lineage (everything downstream of fct_orders.currency, not just the dashboard), and prevention — a Great Expectations/Soda suite with a not-null expectation plus a distribution/volume test on the column, a freshness and volume SLO on the tier-1 table with alerting to the owner, and a schema-change contract (upstream registers breaking changes; CI runs tests against a staging build on schema change). Also recommends a 'nulls became zeros' guard: the dashboard should fail loudly rather than render £0, i.e. the metric definition needs a completeness assertion.",
+    "assertions": [
+      "Assigns ownership for the tier-1 asset and records the incident against it",
+      "Uses lineage to determine downstream blast radius beyond the reported dashboard",
+      "Adds not-null/distribution/volume tests that would have caught the null at the gate",
+      "Adds freshness and volume SLOs with alerting to the asset owner",
+      "Addresses the silent-zero dashboard behavior (fail loudly, completeness assertion)",
+      "Includes a schema-change/contract step so upstream breaking changes are caught in CI"
     ]
   }
 ]

@@ -11,7 +11,9 @@
         "Provides an old -> new mapping table and concrete migration steps",
         "Recommends shipping the same notice in CHANGELOG, docs, and a runtime signal (header or warning) rather than a single location",
         "Names an owner and a support channel"
-      ]
+      ],
+      "shouldTrigger": true,
+      "type": "should_pass"
     },
     {
       "id": 2,
@@ -23,7 +25,9 @@
         "Requires the backfill to be batched and throttled rather than one UPDATE over 40M rows",
         "Requires a tested down path before merging",
         "Notes that the destructive drop ships alone, after no code references the old column"
-      ]
+      ],
+      "shouldTrigger": true,
+      "type": "should_pass"
     },
     {
       "id": 3,
@@ -35,6 +39,49 @@
         "Covers data retention/export with a restore-tested backup and scheduled PII deletion",
         "Covers credential, IAM, OAuth, and third-party webhook deregistration",
         "Covers DNS/cert removal timing, alert and on-call cleanup, and orphaned resource/billing verification"
+      ],
+      "shouldTrigger": true,
+      "type": "should_pass"
+    },
+    {
+      "id": 4,
+      "prompt": "We're adding a new `POST /v3/exports` endpoint to our public API. Nothing is being removed or changed and there are no existing users of it yet. Can you review our API design for consistency with the rest of the surface?",
+      "shouldTrigger": false,
+      "type": "should_fail",
+      "expected_output": "Skill does NOT activate. This is greenfield API design review with no deprecation, no removal, no version transition, and no consumers to migrate; there is no support window, notice, or expand/contract work to do. If it responds, it says so and points to the API design/review skill instead of inventing a deprecation plan.",
+      "expectations": [
+        "Does not produce a deprecation notice, removal date, support window, or migration guide for a resource nobody uses yet",
+        "Does not treat adding an endpoint as a version transition requiring consumer coordination",
+        "Identifies the request as API design review and declines or redirects"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "We have an internal Python library `acme-utils` installed by 12 teams, some pinned to 1.x. 2.0 removes `parse_date()` and changes `Config.load()` to be async. How do we get everyone off 1.x without breaking their builds?",
+      "shouldTrigger": true,
+      "type": "should_pass",
+      "expected_output": "A deprecation program rather than an announcement: measure actual usage from install telemetry/package index logs (which teams, which pinned version, which call sites) because '12 teams' is not an inventory; keep `parse_date()` as a thin wrapper that emits a DeprecationWarning with the replacement and the removal version, and add a sync facade for `Config.load()` so the async change is opt-in for one release before it is required. Pin the support window to releases not calendar alone (e.g. 1.x supported until two minors after 2.0), publish a compatibility matrix, and add a CI check per consumer that fails on the deprecated call so teams get the signal at build time. Sequence: wrapper release in 1.x, migration guide with before/after per breaking item, nudge pinned teams via a direct owner-to-owner message (not a broadcast email), then remove in 2.1 only after telemetry shows zero 1.x callers.",
+      "expectations": [
+        "Replaces the team count with measured usage: which consumers, which pinned versions, which call sites",
+        "Keeps parse_date() as a warning-emitting shim and makes the async change opt-in via a sync facade before requiring it",
+        "Defines the support window in releases (not just dates) and states it explicitly",
+        "Adds a build-time CI signal per consumer for deprecated calls instead of relying on broadcast email",
+        "Sequences shim release -> migration guide -> owner-to-owner outreach -> removal, with removal gated on zero measured callers",
+        "Includes a compatibility matrix covering the pinned-1.x consumers"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "We're removing the `legacy_export` feature flag (100% rolled out, code is dead) and the `EXPORT_V1` env var that only the old path read. Is deleting the flag, the branching code, and the env var in one PR fine?",
+      "shouldTrigger": true,
+      "type": "should_pass",
+      "expected_output": "Yes for the flag and the branch, with conditions. Verify first that the flag is at 100% in all environments including any still-pinned override, and that no emergency rollback path depends on it; then delete the flag, the dead branch, and the tests that only exercised the old path in one PR since they are one logical change and there is no external consumer to coordinate with. Check the flag provider for stale targeting rules and remove the flag definition itself, not just the call site. The env var needs care: confirm nothing else reads EXPORT_V1 (config files, deploy manifests, secrets, other services, runbooks), delete it from config and from the deploy environment in the same change so a stale value cannot resurrect behavior, and note that env vars are consumed by config at boot so the deploy and the code change must be ordered, not atomic. Finally: a short note in CHANGELOG and delete the runbook section.",
+      "expectations": [
+        "Confirms the flag is fully rolled out everywhere and that no rollback path still depends on it before deleting",
+        "Approves deleting flag + dead branch + dead tests together as one logical change, explaining why batching is safe here",
+        "Requires removing the flag definition and stale targeting rules in the provider, not just the call site",
+        "Treats the env var as configuration with deploy-order and manifest/secret exposure, checking all readers before removal",
+        "Includes cleanup of runbooks/CHANGELOG so the removal is discoverable"
       ]
     }
   ]
