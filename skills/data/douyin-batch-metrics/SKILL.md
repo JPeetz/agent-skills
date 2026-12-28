@@ -1,6 +1,6 @@
 ---
 name: douyin-batch-metrics
-description: "Reconcile a saved batch of Douyin video metrics against requested video IDs. Use to audit missing rows, conflicting duplicates, reordered responses and zero view counts before reporting totals."
+description: "Use this skill when reconciling saved Douyin video metrics against requested video IDs. Audit missing rows, conflicting duplicates, reordered responses and zero view counts before reporting totals."
 license: MIT
 ---
 
